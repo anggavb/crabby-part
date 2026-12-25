@@ -1,5 +1,6 @@
 //! CrabbyPart desktop GUI application (Slint).
 
+mod apply_ui;
 mod crash_watch;
 mod merge_move_ui;
 mod settings_ui;

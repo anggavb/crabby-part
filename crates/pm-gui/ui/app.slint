@@ -1,9 +1,11 @@
 import { AboutDialog } from "about_dialog.slint";
+import { ApplyDialog, ApplyPrimitiveRow } from "apply_dialog.slint";
 import { AlertBanner } from "components/alert_banner.slint";
 import { BadgePill } from "components/badge_pill.slint";
 import { ButtonDefault, ButtonPrimary } from "components/button.slint";
 import { CrashFeedback, CrashReportDialog } from "crash_report_dialog.slint";
 import { ExtendBarrierRow, ExtendDialog } from "extend_dialog.slint";
+import { FingerprintDiffItem, FingerprintMismatchDialog } from "fingerprint_mismatch_dialog.slint";
 import { CopyStatus, LicensesDialog } from "licenses_dialog.slint";
 import { LogsDialog, LogsFeedback } from "logs_dialog.slint";
 import { MergeCandidateRow, MergeDialog } from "merge_dialog.slint";
@@ -25,6 +27,8 @@ export {
     PartitionDetailData,
     ExtendBarrierRow,
     MergeCandidateRow,
+    ApplyPrimitiveRow,
+    FingerprintDiffItem,
 }
 
 export enum ActiveDialog {
@@ -39,6 +43,8 @@ export enum ActiveDialog {
     extend,
     merge,
     move-resize,
+    apply,
+    fingerprint-mismatch,
 }
 
 component MascotChip inherits Rectangle {
@@ -189,6 +195,22 @@ export component MainWindow inherits Window {
     in-out property <string> move-before-text;
     in-out property <string> move-size-text;
     in-out property <string> move-after-text;
+
+    // Apply & Fingerprint Mismatch dialog state (wired to live queue in task 014+019)
+    in-out property <int> apply-operation-count: 0;
+    in-out property <bool> apply-is-preos: false;
+    in-out property <[ApplyPrimitiveRow]> apply-primitives: [];
+    in-out property <string> apply-data-moved-label: "0 B";
+    in-out property <string> apply-data-copied-label: "0 B";
+    in-out property <string> apply-estimated-duration-label: "< 1 min";
+    in-out property <[string]> apply-active-warnings: [];
+    in-out property <bool> apply-has-high-risk: false;
+    in-out property <string> apply-high-risk-message;
+    in-out property <bool> apply-backup-confirmed: false;
+
+    in-out property <string> mismatch-planned-fingerprint;
+    in-out property <string> mismatch-current-fingerprint;
+    in-out property <[FingerprintDiffItem]> mismatch-diff-rows: [];
 
     callback select-language(string);
     callback open-repo();
@@ -706,6 +728,31 @@ export component MainWindow inherits Window {
         before-text <=> root.move-before-text;
         size-text <=> root.move-size-text;
         after-text <=> root.move-after-text;
+        close-clicked => { root.active-dialog = ActiveDialog.none; }
+    }
+
+    if root.active-dialog == ActiveDialog.apply: ApplyDialog {
+        width: parent.width;
+        height: parent.height;
+        operation-count: root.apply-operation-count;
+        is-preos: root.apply-is-preos;
+        primitives: root.apply-primitives;
+        data-moved-label: root.apply-data-moved-label;
+        data-copied-label: root.apply-data-copied-label;
+        estimated-duration-label: root.apply-estimated-duration-label;
+        active-warnings: root.apply-active-warnings;
+        has-high-risk: root.apply-has-high-risk;
+        high-risk-message: root.apply-high-risk-message;
+        backup-confirmed <=> root.apply-backup-confirmed;
+        close-clicked => { root.active-dialog = ActiveDialog.none; }
+    }
+
+    if root.active-dialog == ActiveDialog.fingerprint-mismatch: FingerprintMismatchDialog {
+        width: parent.width;
+        height: parent.height;
+        planned-fingerprint: root.mismatch-planned-fingerprint;
+        current-fingerprint: root.mismatch-current-fingerprint;
+        diff-rows: root.mismatch-diff-rows;
         close-clicked => { root.active-dialog = ActiveDialog.none; }
     }
 }

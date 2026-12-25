@@ -647,3 +647,75 @@ msgstr "v1 resizes NTFS filesystems only. Non-NTFS partitions (FAT32, exFAT, ReF
 
 msgid "Why resize is locked (D10)"
 msgstr "Why resize is locked (D10)"
+
+msgid "All steps can run while Windows stays active (volume lock required)."
+msgstr "All steps can run while Windows stays active (volume lock required)."
+
+msgid "Clear Queue"
+msgstr "Clear Queue"
+
+msgid "Compiled primitive steps ({} queued operations)"
+msgstr "Compiled primitive steps ({} queued operations)"
+
+msgid "Current"
+msgstr "Current"
+
+msgid "Data copied"
+msgstr "Data copied"
+
+msgid "Data moved"
+msgstr "Data moved"
+
+msgid "Disk layout fingerprint no longer matches"
+msgstr "Disk layout fingerprint no longer matches"
+
+msgid "Estimated duration"
+msgstr "Estimated duration"
+
+msgid "Execution Canceled — Layout Changed"
+msgstr "Execution Canceled — Layout Changed"
+
+msgid "F-06"
+msgstr "F-06"
+
+msgid "HIGH-RISK OPERATION"
+msgstr "HIGH-RISK OPERATION"
+
+msgid "I have backed up all important data before proceeding."
+msgstr "I have backed up all important data before proceeding."
+
+msgid "ONLINE MODE · NO REBOOT"
+msgstr "ONLINE MODE · NO REBOOT"
+
+msgid "Parameter"
+msgstr "Parameter"
+
+msgid "Planned"
+msgstr "Planned"
+
+msgid "PRE-OS MODE · REBOOT REQUIRED"
+msgstr "PRE-OS MODE · REBOOT REQUIRED"
+
+msgid "Reboot & Run Plan"
+msgstr "Reboot & Run Plan"
+
+msgid "Reload Disk"
+msgstr "Reload Disk"
+
+msgid "Review & Apply Execution Plan"
+msgstr "Review & Apply Execution Plan"
+
+msgid "Run Plan"
+msgstr "Run Plan"
+
+msgid "Safe next step: reload the latest disk layout, then rebuild your plan if still needed."
+msgstr "Safe next step: reload the latest disk layout, then rebuild your plan if still needed."
+
+msgid "The disk changed after this plan was created. Execution stopped before any byte was written."
+msgstr "The disk changed after this plan was created. Execution stopped before any byte was written."
+
+msgid "This plan modifies system, boot, ESP, Recovery, or MBR boot partitions. Keep power connected and do not turn off your PC during execution."
+msgstr "This plan modifies system, boot, ESP, Recovery, or MBR boot partitions. Keep power connected and do not turn off your PC during execution."
+
+msgid "Your PC will reboot into the WinRE RAM disk so the entire plan runs offline and consistently."
+msgstr "Your PC will reboot into the WinRE RAM disk so the entire plan runs offline and consistently."

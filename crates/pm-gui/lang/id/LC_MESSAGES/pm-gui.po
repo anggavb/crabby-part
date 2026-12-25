@@ -647,3 +647,75 @@ msgstr "v1 hanya me-resize NTFS. Partisi non-NTFS (FAT32, exFAT, ReFS, ext4, Rec
 
 msgid "Why resize is locked (D10)"
 msgstr "Alasan resize dikunci (D10)"
+
+msgid "All steps can run while Windows stays active (volume lock required)."
+msgstr "Seluruh langkah dapat berjalan saat Windows aktif (volume harus dapat di-lock)."
+
+msgid "Clear Queue"
+msgstr "Hapus Antrian"
+
+msgid "Compiled primitive steps ({} queued operations)"
+msgstr "Urutan langkah primitif ({} operasi antrian)"
+
+msgid "Current"
+msgstr "Kondisi Saat Ini"
+
+msgid "Data copied"
+msgstr "Data disalin"
+
+msgid "Data moved"
+msgstr "Data digeser"
+
+msgid "Disk layout fingerprint no longer matches"
+msgstr "Sidik jari layout disk tidak lagi cocok"
+
+msgid "Estimated duration"
+msgstr "Estimasi waktu"
+
+msgid "Execution Canceled — Layout Changed"
+msgstr "Eksekusi Dibatalkan — Layout Berubah"
+
+msgid "F-06"
+msgstr "F-06"
+
+msgid "HIGH-RISK OPERATION"
+msgstr "PERINGATAN RISIKO TINGGI"
+
+msgid "I have backed up all important data before proceeding."
+msgstr "Saya sudah mem-backup data penting sebelum melanjutkan."
+
+msgid "ONLINE MODE · NO REBOOT"
+msgstr "MODE ONLINE · TANPA RESTART"
+
+msgid "Parameter"
+msgstr "Parameter"
+
+msgid "Planned"
+msgstr "Saat Rencana"
+
+msgid "PRE-OS MODE · REBOOT REQUIRED"
+msgstr "MODE PRE-OS · BUTUH RESTART"
+
+msgid "Reboot & Run Plan"
+msgstr "Restart & Jalankan di Pre-OS"
+
+msgid "Reload Disk"
+msgstr "Muat Ulang Disk"
+
+msgid "Review & Apply Execution Plan"
+msgstr "Tinjau & Terapkan Rencana"
+
+msgid "Run Plan"
+msgstr "Jalankan Rencana"
+
+msgid "Safe next step: reload the latest disk layout, then rebuild your plan if still needed."
+msgstr "Langkah aman: muat ulang layout terbaru, lalu susun ulang rencana bila masih diperlukan."
+
+msgid "The disk changed after this plan was created. Execution stopped before any byte was written."
+msgstr "Kondisi disk berubah setelah rencana dibuat. Eksekusi dihentikan sebelum ada byte yang ditulis."
+
+msgid "This plan modifies system, boot, ESP, Recovery, or MBR boot partitions. Keep power connected and do not turn off your PC during execution."
+msgstr "Rencana ini memodifikasi partisi sistem, boot, ESP, Recovery, atau boot MBR. Pastikan daya stabil dan jangan matikan PC saat proses berlangsung."
+
+msgid "Your PC will reboot into the WinRE RAM disk so the entire plan runs offline and consistently."
+msgstr "Komputer akan reboot ke WinRE RAM disk agar seluruh rencana berjalan offline dan konsisten."
