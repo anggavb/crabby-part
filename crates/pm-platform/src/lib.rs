@@ -4,14 +4,24 @@
 
 #![allow(unsafe_code)]
 
+mod bitlocker;
 mod enumerate;
 mod handle;
 mod integrity;
 mod layout_math;
 mod privilege;
+mod safety_probes;
+mod volume;
 mod wmi_storage;
 
-pub use enumerate::{EnumeratedDisk, PlatformError, enumerate_disk, enumerate_disks};
+pub use bitlocker::{
+    BitLockerProbeState, BitLockerStatus, is_bitlocker_encrypted, lookup_volume_encrypted,
+    probe_bitlocker_volumes,
+};
+pub use enumerate::{
+    EnumeratedDisk, EnumerationReport, PlatformError, enumerate_disk, enumerate_disks,
+    enumerate_disks_full,
+};
 pub use handle::OwnedHandle;
 pub use integrity::{TableIntegrityReport, verify_gpt_integrity, verify_mbr_integrity};
 pub use layout_math::{
@@ -20,4 +30,9 @@ pub use layout_math::{
 };
 pub use privilege::{
     Privilege, PrivilegeError, PrivilegeOutcome, PrivilegeStatus, enable_privileges,
+};
+pub use safety_probes::{SystemSafetySnapshot, WinReLocation, probe_system_safety};
+pub use volume::{
+    NtfsVolumeMetadata, VolumeDiskExtent, VolumeInfo, enumerate_volumes, map_filesystem_kind,
+    match_volume_to_partition,
 };

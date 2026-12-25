@@ -24,12 +24,15 @@ use windows::Win32::System::Ioctl::{
 };
 use windows::core::GUID;
 
+use crate::bitlocker::{BitLockerProbeState, probe_bitlocker_volumes};
 use crate::handle::{SectorAlignedReader, open_physical_drive_read_only, read_exact_at};
 use crate::integrity::{TableIntegrityReport, verify_gpt_integrity, verify_mbr_integrity};
 use crate::layout_math::{
     build_layout_items, classify_mbr_partitions, detect_gpt_flags, detect_mbr_flags,
     is_ldm_partition, is_spaces_bus, map_bus_type, win_guid_to_model,
 };
+use crate::safety_probes::{SystemSafetySnapshot, probe_system_safety};
+use crate::volume::{VolumeInfo, apply_volume_and_safety, enumerate_volumes};
 use crate::wmi_storage::{
     WmiStorageSnapshot, apply_disk_overlay, apply_partition_overlay, query_storage_snapshot,
 };
@@ -44,6 +47,14 @@ const FACILITY_WIN32_PREFIX: u32 = 0x8007_0000;
 pub struct EnumeratedDisk {
     pub layout: DiskLayout,
     pub integrity: Option<TableIntegrityReport>,
+}
+
+/// Full read-only enumeration output including volume metadata and BitLocker probe status.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnumerationReport {
+    pub disks: Vec<EnumeratedDisk>,
+    pub volumes: Vec<VolumeInfo>,
+    pub bitlocker_probe: BitLockerProbeState,
 }
 
 /// Errors produced by read-only disk enumeration.
@@ -66,16 +77,31 @@ pub enum PlatformError {
 
 /// Enumerates all accessible physical disks and their layouts strictly read-only.
 pub fn enumerate_disks() -> Result<Vec<EnumeratedDisk>, PlatformError> {
+    Ok(enumerate_disks_full()?.disks)
+}
+
+/// Enumerates physical disks along with raw volume metadata and explicit BitLocker probe status.
+pub fn enumerate_disks_full() -> Result<EnumerationReport, PlatformError> {
     let wmi_snapshot = query_storage_snapshot();
+    let volumes = enumerate_volumes();
+    let bitlocker_probe = probe_bitlocker_volumes();
+    let safety = probe_system_safety();
+
     let mut candidate_numbers: BTreeSet<u32> = (0..DEFAULT_PROBE_DISK_COUNT).collect();
     if let Some(snapshot) = &wmi_snapshot {
         candidate_numbers.extend(snapshot.disks.keys().copied());
     }
 
-    let mut results = Vec::new();
+    let mut disks = Vec::new();
     for disk_number in candidate_numbers {
-        match enumerate_single_disk(disk_number, wmi_snapshot.as_ref()) {
-            Ok(disk) => results.push(disk),
+        match enumerate_single_disk(
+            disk_number,
+            wmi_snapshot.as_ref(),
+            &volumes,
+            &bitlocker_probe,
+            &safety,
+        ) {
+            Ok(disk) => disks.push(disk),
             Err(PlatformError::DiskNotFound { .. }) => continue,
             Err(PlatformError::AccessDenied { .. }) => {
                 return Err(PlatformError::AccessDenied { disk_number });
@@ -86,18 +112,34 @@ pub fn enumerate_disks() -> Result<Vec<EnumeratedDisk>, PlatformError> {
         }
     }
 
-    Ok(results)
+    Ok(EnumerationReport {
+        disks,
+        volumes,
+        bitlocker_probe,
+    })
 }
 
 /// Enumerates a single physical disk strictly read-only by zero-based disk number.
 pub fn enumerate_disk(disk_number: u32) -> Result<EnumeratedDisk, PlatformError> {
     let wmi_snapshot = query_storage_snapshot();
-    enumerate_single_disk(disk_number, wmi_snapshot.as_ref())
+    let volumes = enumerate_volumes();
+    let bitlocker_probe = probe_bitlocker_volumes();
+    let safety = probe_system_safety();
+    enumerate_single_disk(
+        disk_number,
+        wmi_snapshot.as_ref(),
+        &volumes,
+        &bitlocker_probe,
+        &safety,
+    )
 }
 
 fn enumerate_single_disk(
     disk_number: u32,
     wmi_snapshot: Option<&WmiStorageSnapshot>,
+    volumes: &[VolumeInfo],
+    bitlocker_probe: &BitLockerProbeState,
+    safety: &SystemSafetySnapshot,
 ) -> Result<EnumeratedDisk, PlatformError> {
     let handle = open_physical_drive_read_only(disk_number).map_err(|err| {
         let code = extract_win32_code(err.code().0 as u32);
@@ -147,6 +189,10 @@ fn enumerate_single_disk(
     };
 
     let mut partitions = parsed_layout.partitions;
+    let disk_guid = match disk.id {
+        DiskId::GptGuid(g) => Some(g),
+        _ => None,
+    };
     if let Some(snapshot) = wmi_snapshot {
         if let Some(overlay) = snapshot.disks.get(&disk_number) {
             apply_disk_overlay(&mut disk, overlay);
@@ -154,6 +200,16 @@ fn enumerate_single_disk(
         for part in &mut partitions {
             apply_partition_overlay(disk_number, part, &snapshot.partitions);
         }
+    }
+    for part in &mut partitions {
+        apply_volume_and_safety(
+            disk_number,
+            disk_guid,
+            part,
+            volumes,
+            bitlocker_probe,
+            safety,
+        );
     }
 
     let items = build_layout_items(

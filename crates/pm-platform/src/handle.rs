@@ -4,8 +4,8 @@ use std::io::{self, Read, Seek, SeekFrom};
 
 use windows::Win32::Foundation::{CloseHandle, GENERIC_READ, HANDLE};
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_BEGIN, FILE_SHARE_READ, FILE_SHARE_WRITE,
-    OPEN_EXISTING, ReadFile, SetFilePointerEx,
+    CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_BEGIN, FILE_SHARE_DELETE, FILE_SHARE_READ,
+    FILE_SHARE_WRITE, FindVolumeClose, OPEN_EXISTING, ReadFile, SetFilePointerEx,
 };
 use windows::core::PCWSTR;
 
@@ -33,6 +33,56 @@ impl Drop for OwnedHandle {
             let _ = unsafe { CloseHandle(self.0) };
         }
     }
+}
+
+/// Exclusively owned volume enumeration handle closed via `FindVolumeClose` on drop.
+pub(crate) struct OwnedVolumeFindHandle(HANDLE);
+
+impl OwnedVolumeFindHandle {
+    /// # Safety
+    /// Caller transfers exclusive ownership of a handle returned by `FindFirstVolumeW`.
+    pub(crate) unsafe fn from_raw(handle: HANDLE) -> Self {
+        Self(handle)
+    }
+
+    pub(crate) fn as_raw(&self) -> HANDLE {
+        self.0
+    }
+}
+
+impl Drop for OwnedVolumeFindHandle {
+    fn drop(&mut self) {
+        if !self.0.is_invalid() {
+            // SAFETY: Exclusively owned handle from `FindFirstVolumeW`.
+            let _ = unsafe { FindVolumeClose(self.0) };
+        }
+    }
+}
+
+/// Opens a volume device (`\\?\Volume{GUID}` without trailing backslash) strictly read-only.
+pub(crate) fn open_volume_read_only(
+    volume_guid_no_trailing_slash: &str,
+    read_data: bool,
+) -> windows::core::Result<OwnedHandle> {
+    let wide: Vec<u16> = volume_guid_no_trailing_slash
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    let access = if read_data { GENERIC_READ.0 } else { 0 };
+    // SAFETY: `wide` is null-terminated; strictly read-only/metadata access, never write.
+    let handle = unsafe {
+        CreateFileW(
+            PCWSTR(wide.as_ptr()),
+            access,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            None,
+            OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL,
+            None,
+        )?
+    };
+    // SAFETY: Fresh handle owned exclusively by this caller.
+    Ok(unsafe { OwnedHandle::from_raw(handle) })
 }
 
 /// Opens `\\.\PhysicalDrive{disk_number}` strictly read-only with shared read/write access.

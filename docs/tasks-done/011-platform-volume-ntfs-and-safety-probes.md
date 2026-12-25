@@ -13,16 +13,16 @@
 Menggabungkan informasi volume, filesystem NTFS, status enkripsi **BitLocker / Device Encryption**, dan probe peringatan keamanan ke tiap `PartitionInfo`.
 
 ## Ruang Lingkup
-- [ ] Petakan volume ke disk extent lewat `FindFirstVolumeW` / `FindNextVolumeW` + `GetVolumePathNamesForVolumeNameW` + `IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS`.
-- [ ] Ambil metadata volume: `GetVolumeInformationW` (label, filesystem), `GetDiskFreeSpaceExW` (kapasitas/kosong/terpakai), `FSCTL_GET_NTFS_VOLUME_DATA` (ukuran cluster, MFT, dll.), dan `FSCTL_IS_VOLUME_DIRTY` (dirty bit).
-- [ ] Cek **BitLocker / Device Encryption** lewat WMI `ROOT\CIMV2\Security\MicrosoftVolumeEncryption` (`Win32_EncryptableVolume`): wajib periksa `ConversionStatus` & `EncryptionPercentage`, **bukan** hanya `ProtectionStatus` (`D8`).
-- [ ] Cek probe peringatan (`FR-ENUM-5`):
+- [x] Petakan volume ke disk extent lewat `FindFirstVolumeW` / `FindNextVolumeW` + `GetVolumePathNamesForVolumeNameW` + `IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS`.
+- [x] Ambil metadata volume: `GetVolumeInformationW` (label, filesystem), `GetDiskFreeSpaceExW` (kapasitas/kosong/terpakai), `FSCTL_GET_NTFS_VOLUME_DATA` (ukuran cluster, MFT, dll.), dan `FSCTL_IS_VOLUME_DIRTY` (dirty bit).
+- [x] Cek **BitLocker / Device Encryption** lewat WMI `ROOT\CIMV2\Security\MicrosoftVolumeEncryption` (`Win32_EncryptableVolume`): wajib periksa `ConversionStatus` & `EncryptionPercentage`, **bukan** hanya `ProtectionStatus` (`D8`).
+- [x] Cek probe peringatan (`FR-ENUM-5`):
   - Fast Startup / hibernasi aktif (registry `HiberbootEnabled` / keberadaan `hiberfil.sys`)
   - Shadow Copy (VSS) ada pada volume
   - `pagefile.sys` berada pada volume
   - Partisi Recovery terdaftar di WinRE (`reagentc /info` atau `ReAgent.xml`)
   - Flag disk USB / removable
-- [ ] Tandai flag partisi sistem/boot (`System`, `Boot`, `ESP`, `MSR`, `Recovery`, `Active`, `Hidden`) berdasarkan GUID GPT / atribut Windows.
+- [x] Tandai flag partisi sistem/boot (`System`, `Boot`, `ESP`, `MSR`, `Recovery`, `Active`, `Hidden`) berdasarkan GUID GPT / atribut Windows.
 
 ## Di Luar Lingkup
 - Operasi modifikasi/dekripsi BitLocker (di luar cakupan v1).
