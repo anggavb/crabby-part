@@ -2,29 +2,43 @@
 
 mod apply_ui;
 mod crash_watch;
+mod disk_view_ui;
 mod merge_move_ui;
 mod settings_ui;
 mod shrink_extend_ui;
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::mpsc;
+use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use pm_engine::{
-    AppPaths, AppSettings, IssueContext, IssueReport, Language, LogLevel, LogRingBuffer, ReportKind,
+use disk_view_ui::{
+    DiskBlockerKind, LayoutItemView, build_disk_cards, build_layout_views, build_partition_detail,
+    detect_disk_blocker,
 };
+use pm_engine::{
+    AppPaths, AppSettings, IssueContext, IssueReport, Language, LogLevel, LogRingBuffer,
+    ReportKind, UnitMode,
+};
+use pm_platform::{BitLockerProbeState, EnumeratedDisk, HotPlugWatcher, StorageEvent};
 use settings_ui::{
-    SettingsDraft, alignment_to_index, apply_settings_draft, data_location_label, format_capacity,
+    SettingsDraft, alignment_to_index, apply_settings_draft, data_location_label,
     language_to_index, merge_hash_to_index, move_chunk_to_index, resolve_language,
     unit_mode_to_index,
 };
+use slint::{ModelRc, VecModel};
 
 slint::include_modules!();
 
 const GITHUB_REPO_URL: &str = "https://github.com/anggavb/crabby-part";
 const GITHUB_ISSUES_URL: &str = "https://github.com/anggavb/crabby-part/issues";
 const GIB: u64 = 1024 * 1024 * 1024;
-const SAMPLE_CAPACITY_BYTES: u64 = 256 * GIB;
+const MIB: u64 = 1024 * 1024;
+
+enum WorkerCmd {
+    Refresh,
+}
 
 struct AppState {
     paths: Option<AppPaths>,
@@ -32,6 +46,11 @@ struct AppState {
     log_buffer: Option<LogRingBuffer>,
     pending_crash_file: Option<String>,
     active_report: IssueReport,
+    disks: Vec<EnumeratedDisk>,
+    selected_disk: Option<usize>,
+    selected_item: Option<usize>,
+    current_layout_views: Vec<LayoutItemView>,
+    worker_tx: mpsc::Sender<WorkerCmd>,
 }
 
 fn main() -> Result<(), slint::PlatformError> {
@@ -59,12 +78,18 @@ fn main() -> Result<(), slint::PlatformError> {
         None => (None, default_issue_report(ReportKind::Bug), false),
     };
 
+    let (worker_tx, worker_rx) = mpsc::channel::<WorkerCmd>();
     let state = Rc::new(RefCell::new(AppState {
         paths,
         settings,
         log_buffer,
         pending_crash_file,
         active_report,
+        disks: Vec::new(),
+        selected_disk: None,
+        selected_item: None,
+        current_layout_views: Vec::new(),
+        worker_tx: worker_tx.clone(),
     }));
 
     let window = MainWindow::new()?;
@@ -74,9 +99,7 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let st = state.borrow();
         window.set_data_location(data_location_label(st.paths.as_ref()).into());
-        window.set_unit_sample_label(
-            format_capacity(SAMPLE_CAPACITY_BYTES, st.settings.unit_mode).into(),
-        );
+        sync_unit_and_align_labels(&window, &st.settings);
         sync_settings_to_window(&window, &st.settings);
         if from_prev_session {
             window.set_crash_is_crash(true);
@@ -93,13 +116,310 @@ fn main() -> Result<(), slint::PlatformError> {
     );
 
     wire_language_and_links(&window, Rc::clone(&state));
+    wire_disk_workspace(&window, Rc::clone(&state));
     wire_settings_dialog(&window, Rc::clone(&state));
     wire_logs_dialog(&window, Rc::clone(&state));
     wire_crash_report_dialog(&window, Rc::clone(&state));
     wire_licenses_dialog(&window);
 
+    let _hotplug_watcher = start_enumeration_worker(window.as_weak(), worker_rx, worker_tx);
     let _keep_alive = log_guard;
     window.run()
+}
+
+fn start_enumeration_worker(
+    weak: slint::Weak<MainWindow>,
+    worker_rx: mpsc::Receiver<WorkerCmd>,
+    worker_tx: mpsc::Sender<WorkerCmd>,
+) -> Option<HotPlugWatcher> {
+    // Spawn read-only enumeration thread (initial scan + on-demand Refresh / Hot-Plug).
+    let weak_worker = weak.clone();
+    thread::spawn(move || {
+        loop {
+            let weak_start = weak_worker.clone();
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(win) = weak_start.upgrade() {
+                    win.set_is_enumerating(true);
+                }
+            });
+
+            let result = pm_platform::enumerate_disks_full();
+            let weak_done = weak_worker.clone();
+            let _ = slint::invoke_from_event_loop(move || {
+                let Some(win) = weak_done.upgrade() else {
+                    return;
+                };
+                win.set_is_enumerating(false);
+                UI_STATE.with(|cell| {
+                    if let Some(rc) = cell.borrow().as_ref() {
+                        let mut st = rc.borrow_mut();
+                        match result {
+                            Ok(report) => {
+                                let count = report.disks.len();
+                                let bl_unavailable = matches!(
+                                    report.bitlocker_probe,
+                                    BitLockerProbeState::Unavailable { .. }
+                                );
+                                st.disks = report.disks;
+                                st.selected_disk = if st.disks.is_empty() {
+                                    None
+                                } else {
+                                    Some(
+                                        st.selected_disk
+                                            .unwrap_or(0)
+                                            .min(st.disks.len().saturating_sub(1)),
+                                    )
+                                };
+                                win.set_bitlocker_probe_unavailable(bl_unavailable);
+                                win.set_enum_error_message("".into());
+                                win.set_status_text(format!("{count} disk(s) loaded").into());
+                                refresh_disk_models(&win, &mut st);
+                            }
+                            Err(err) => {
+                                tracing::warn!(error = %err, "disk enumeration failed");
+                                win.set_enum_error_message(err.to_string().into());
+                                win.set_status_text("Enumeration failed".into());
+                            }
+                        }
+                    }
+                });
+            });
+
+            match worker_rx.recv() {
+                Ok(WorkerCmd::Refresh) => continue,
+                Err(_) => break,
+            }
+        }
+    });
+
+    match HotPlugWatcher::start() {
+        Ok((watcher, events_rx)) => {
+            let weak_hp = weak;
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(win) = weak_hp.upgrade() {
+                    win.set_hotplug_active(true);
+                }
+            });
+            thread::spawn(move || {
+                while let Ok(StorageEvent::DiskListChanged) = events_rx.recv() {
+                    if worker_tx.send(WorkerCmd::Refresh).is_err() {
+                        break;
+                    }
+                }
+            });
+            Some(watcher)
+        }
+        Err(err) => {
+            tracing::warn!(error = %err, "hot-plug watcher unavailable");
+            None
+        }
+    }
+}
+
+thread_local! {
+    static UI_STATE: RefCell<Option<Rc<RefCell<AppState>>>> = const { RefCell::new(None) };
+}
+
+fn wire_disk_workspace(window: &MainWindow, state: Rc<RefCell<AppState>>) {
+    UI_STATE.with(|cell| {
+        *cell.borrow_mut() = Some(Rc::clone(&state));
+    });
+
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_select_disk(move |idx| {
+            let Some(win) = weak.upgrade() else {
+                return;
+            };
+            let mut st = state.borrow_mut();
+            let u = idx.max(0) as usize;
+            if u < st.disks.len() {
+                st.selected_disk = Some(u);
+                st.selected_item = None;
+                win.set_ctx_visible(false);
+                refresh_disk_models(&win, &mut st);
+            }
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_select_item(move |idx| {
+            let Some(win) = weak.upgrade() else {
+                return;
+            };
+            let mut st = state.borrow_mut();
+            st.selected_item = Some(idx.max(0) as usize);
+            sync_selection_and_toolbar(&win, &st);
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_open_context_menu(move |idx, x, y| {
+            let Some(win) = weak.upgrade() else {
+                return;
+            };
+            let mut st = state.borrow_mut();
+            let u = idx.max(0) as usize;
+            st.selected_item = Some(u);
+            sync_selection_and_toolbar(&win, &st);
+            if let Some(view) = st.current_layout_views.get(u) {
+                let header = if view.is_unallocated {
+                    format!("Unallocated ({})", view.capacity_label)
+                } else {
+                    format!(
+                        "{} {} ({} · {})",
+                        view.mount_path, view.label, view.fs_label, view.capacity_label
+                    )
+                };
+                win.set_ctx_item_index(idx);
+                win.set_ctx_header(header.into());
+                win.set_ctx_blocked(view.blocked);
+                win.set_ctx_can_shrink(view.can_shrink);
+                win.set_ctx_can_extend(view.can_extend);
+                win.set_ctx_can_merge(view.can_merge);
+                win.set_ctx_can_move(view.can_move);
+                win.set_ctx_blocker_hint(view.blocker_hint.clone().into());
+                win.set_ctx_x(x);
+                win.set_ctx_y(y);
+                win.set_ctx_visible(true);
+            }
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_open_partition_detail(move |idx| {
+            let Some(win) = weak.upgrade() else {
+                return;
+            };
+            let st = state.borrow();
+            let Some(disk_idx) = st.selected_disk else {
+                return;
+            };
+            let Some(entry) = st.disks.get(disk_idx) else {
+                return;
+            };
+            if let Some(detail) =
+                build_partition_detail(&entry.layout, idx.max(0) as usize, st.settings.unit_mode)
+            {
+                win.set_detail_data(PartitionDetailData {
+                    title: detail.title.into(),
+                    offset_range: detail.offset_range.into(),
+                    partition_guid: detail.partition_guid.into(),
+                    cluster_sector_bitlocker: detail.cluster_sector_bitlocker.into(),
+                    ntfs_dirty_flags: detail.ntfs_dirty_flags.into(),
+                    bounds_compare: detail.bounds_compare.into(),
+                });
+                win.set_active_dialog(ActiveDialog::PartitionDetail);
+            }
+        });
+    }
+
+    {
+        let state = Rc::clone(&state);
+        window.on_refresh_disks(move || {
+            let _ = state.borrow().worker_tx.send(WorkerCmd::Refresh);
+        });
+    }
+}
+
+fn refresh_disk_models(window: &MainWindow, st: &mut AppState) {
+    let cards = build_disk_cards(&st.disks, st.settings.unit_mode);
+    let card_items: Vec<DiskCardItem> = cards
+        .into_iter()
+        .map(|c| DiskCardItem {
+            disk_number: c.disk_number as i32,
+            model: c.model.into(),
+            meta: format!("{} · {} · {}", c.bus_label, c.style_label, c.sector_label).into(),
+            capacity: c.capacity_label.into(),
+            status_badge: c.status_badge.into(),
+            blocked: c.blocker_kind != DiskBlockerKind::None,
+        })
+        .collect();
+    window.set_disks(ModelRc::new(VecModel::from(card_items)));
+
+    if let Some(disk_idx) = st.selected_disk
+        && let Some(entry) = st.disks.get(disk_idx)
+    {
+        window.set_selected_disk_index(disk_idx as i32);
+        let blocker_code = match detect_disk_blocker(&entry.layout) {
+            DiskBlockerKind::None => 0,
+            DiskBlockerKind::BitLocker => 1,
+            DiskBlockerKind::Offline => 2,
+            DiskBlockerKind::ReadOnly => 3,
+            DiskBlockerKind::Dynamic => 4,
+            DiskBlockerKind::StorageSpaces => 5,
+        };
+        window.set_selected_disk_blocker_kind(blocker_code);
+
+        let views = build_layout_views(&entry.layout, st.settings.unit_mode);
+        let items: Vec<LayoutBlockItem> = views
+            .iter()
+            .map(|v| LayoutBlockItem {
+                item_index: v.item_index as i32,
+                is_unallocated: v.is_unallocated,
+                mount_path: v.mount_path.clone().into(),
+                label: v.label.clone().into(),
+                fs_label: v.fs_label.clone().into(),
+                capacity: v.capacity_label.clone().into(),
+                used_label: v.used_label.clone().into(),
+                free_label: v.free_label.clone().into(),
+                scheme: v.scheme_label.into(),
+                offset_range: v.offset_range_label.clone().into(),
+                flags: v.flags_label.clone().into(),
+                used_ratio: v.used_ratio,
+                weight: v.weight,
+                tone_index: v.tone_index,
+                status_icon: v.status_icon.into(),
+                status_text: v.status_text.into(),
+                tooltip_reason: v.tooltip_reason.clone().into(),
+                blocked: v.blocked,
+                blocker_hint: v.blocker_hint.clone().into(),
+            })
+            .collect();
+        st.current_layout_views = views;
+        window.set_layout_items(ModelRc::new(VecModel::from(items)));
+    } else {
+        window.set_selected_disk_index(-1);
+        window.set_selected_disk_blocker_kind(0);
+        st.current_layout_views.clear();
+        window.set_layout_items(ModelRc::new(VecModel::from(Vec::new())));
+    }
+
+    sync_selection_and_toolbar(window, st);
+}
+
+fn sync_selection_and_toolbar(window: &MainWindow, st: &AppState) {
+    if let Some(idx) = st.selected_item
+        && let Some(view) = st.current_layout_views.get(idx)
+    {
+        window.set_selected_item_index(idx as i32);
+        window.set_sel_can_shrink(view.can_shrink);
+        window.set_sel_can_extend(view.can_extend);
+        window.set_sel_can_merge(view.can_merge);
+        window.set_sel_can_move(view.can_move);
+    } else {
+        window.set_selected_item_index(-1);
+        window.set_sel_can_shrink(false);
+        window.set_sel_can_extend(false);
+        window.set_sel_can_merge(false);
+        window.set_sel_can_move(false);
+    }
+}
+
+fn sync_unit_and_align_labels(window: &MainWindow, settings: &AppSettings) {
+    let unit_label = match settings.unit_mode {
+        UnitMode::Binary => "GiB / MiB",
+        UnitMode::Decimal => "GB / MB",
+    };
+    window.set_unit_mode_label(unit_label.into());
+    window.set_alignment_label(format!("{} MiB", settings.alignment_bytes / MIB).into());
 }
 
 fn wire_language_and_links(window: &MainWindow, state: Rc<RefCell<AppState>>) {
@@ -208,16 +528,9 @@ fn wire_settings_dialog(window: &MainWindow, state: Rc<RefCell<AppState>>) {
             let active_lang = resolve_language(st.settings.language, os_locale.as_deref());
             apply_translation(active_lang);
             win.set_current_language(active_lang.into());
-            win.set_unit_sample_label(
-                format_capacity(SAMPLE_CAPACITY_BYTES, st.settings.unit_mode).into(),
-            );
+            sync_unit_and_align_labels(&win, &st.settings);
+            refresh_disk_models(&win, &mut st);
             win.set_settings_feedback(SettingsFeedback::Saved);
-            tracing::info!(
-                language = active_lang,
-                unit_mode = ?st.settings.unit_mode,
-                alignment_bytes = st.settings.alignment_bytes,
-                "settings saved"
-            );
         });
     }
 }

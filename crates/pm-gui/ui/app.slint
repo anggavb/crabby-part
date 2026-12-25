@@ -3,7 +3,9 @@ import { ApplyDialog, ApplyPrimitiveRow } from "apply_dialog.slint";
 import { AlertBanner } from "components/alert_banner.slint";
 import { BadgePill } from "components/badge_pill.slint";
 import { ButtonDefault, ButtonPrimary } from "components/button.slint";
+import { PartitionContextMenu } from "components/partition_context_menu.slint";
 import { CrashFeedback, CrashReportDialog } from "crash_report_dialog.slint";
+import { DiskCardItem, LayoutBlockItem } from "disk_workspace.slint";
 import { ExtendBarrierRow, ExtendDialog } from "extend_dialog.slint";
 import { FingerprintDiffItem, FingerprintMismatchDialog } from "fingerprint_mismatch_dialog.slint";
 import { CopyStatus, LicensesDialog } from "licenses_dialog.slint";
@@ -29,6 +31,8 @@ export {
     MergeCandidateRow,
     ApplyPrimitiveRow,
     FingerprintDiffItem,
+    DiskCardItem,
+    LayoutBlockItem,
 }
 
 export enum ActiveDialog {
@@ -47,48 +51,14 @@ export enum ActiveDialog {
     fingerprint-mismatch,
 }
 
-component MascotChip inherits Rectangle {
-    in property <image> source;
-    in property <string> label;
-
-    background: Theme.subtle;
-    border-radius: Theme.radius-lg;
-    border-width: 1px;
-    border-color: Theme.border-default;
-    horizontal-stretch: 1;
-
-    VerticalLayout {
-        padding: Theme.space-3;
-        spacing: Theme.space-2;
-        alignment: center;
-
-        Image {
-            source: root.source;
-            width: 72px;
-            height: 72px;
-            image-fit: contain;
-            horizontal-alignment: center;
-        }
-
-        Text {
-            text: root.label;
-            color: Theme.text-secondary;
-            font-family: Theme.font-ui;
-            font-size: Theme.font-size-badge;
-            font-weight: Theme.weight-semibold;
-            horizontal-alignment: center;
-        }
-    }
-}
-
 export component MainWindow inherits Window {
     title: @tr("CrabbyPart — Windows Partition Manager");
     icon: Theme.mascot-ready;
     background: Theme.canvas;
-    preferred-width: 980px;
-    preferred-height: 680px;
-    min-width: 760px;
-    min-height: 540px;
+    preferred-width: 1280px;
+    preferred-height: 780px;
+    min-width: 960px;
+    min-height: 620px;
     default-font-family: Theme.font-ui;
     default-font-size: Theme.font-size-body;
 
@@ -99,7 +69,42 @@ export component MainWindow inherits Window {
     in property <string> app-version;
     in property <string> build-date;
     in property <string> data-location: "./data/";
-    in property <string> unit-sample-label: "256.0 GiB";
+    in property <string> unit-mode-label: "Binary (GiB / MiB)";
+    in property <string> alignment-label: "1 MiB";
+
+    // Enumeration / disk workspace state (#9, #1173, #1403)
+    in-out property <bool> is-enumerating: false;
+    in-out property <bool> hotplug-active: false;
+    in-out property <bool> bitlocker-probe-unavailable: false;
+    in-out property <string> enum-error-message;
+    in-out property <string> status-text;
+    in-out property <[DiskCardItem]> disks: [];
+    in-out property <int> selected-disk-index: -1;
+    in-out property <[LayoutBlockItem]> layout-items: [];
+    in-out property <int> selected-item-index: -1;
+    in-out property <int> selected-disk-blocker-kind: 0; // 0=none, 1=bitlocker, 2=offline, 3=readonly, 4=ldm, 5=spaces
+
+    // Toolbar capability flags derived from pm_model::evaluate_partition_capabilities
+    in-out property <bool> sel-can-shrink: false;
+    in-out property <bool> sel-can-extend: false;
+    in-out property <bool> sel-can-merge: false;
+    in-out property <bool> sel-can-move: false;
+    in-out property <bool> can-undo: false;
+    in-out property <bool> can-redo: false;
+    in-out property <bool> can-apply: false;
+
+    // Context menu popup state (#1029 / #1046)
+    in-out property <bool> ctx-visible: false;
+    in-out property <length> ctx-x: 0px;
+    in-out property <length> ctx-y: 0px;
+    in-out property <int> ctx-item-index: -1;
+    in-out property <string> ctx-header;
+    in-out property <bool> ctx-blocked: false;
+    in-out property <bool> ctx-can-shrink: false;
+    in-out property <bool> ctx-can-extend: false;
+    in-out property <bool> ctx-can-merge: false;
+    in-out property <bool> ctx-can-move: false;
+    in-out property <string> ctx-blocker-hint;
 
     // Settings dialog state
     in-out property <int> settings-language-index: 0;
@@ -127,11 +132,11 @@ export component MainWindow inherits Window {
     in-out property <CrashFeedback> crash-feedback: CrashFeedback.idle;
     in-out property <string> crash-export-path: "";
 
-    // Partition detail dialog state (populated by DiskMap/Table task 014 + cluster analysis 026)
+    // Partition detail dialog state (#967)
     in-out property <PartitionDetailData> detail-data;
     in-out property <[BlockerFileRow]> detail-blocker-files: [];
 
-    // Shrink / Extend dialog state (wired to live OperationQueue in task 014+019)
+    // Shrink / Extend / Merge / Move-Resize / Apply / Mismatch dialog slots (019+)
     in-out property <string> shrink-partition-title;
     in-out property <string> shrink-initial-summary;
     in-out property <string> shrink-unit-label: "GiB";
@@ -167,7 +172,6 @@ export component MainWindow inherits Window {
     in-out property <float> extend-slider-value: 0.5;
     in-out property <string> extend-new-size-text;
 
-    // Merge / Move-Resize dialog state (wired to live OperationQueue in task 014+019)
     in-out property <string> merge-target-summary;
     in-out property <[MergeCandidateRow]> merge-candidates: [];
     in-out property <bool> merge-space-ok: true;
@@ -196,7 +200,6 @@ export component MainWindow inherits Window {
     in-out property <string> move-size-text;
     in-out property <string> move-after-text;
 
-    // Apply & Fingerprint Mismatch dialog state (wired to live queue in task 014+019)
     in-out property <int> apply-operation-count: 0;
     in-out property <bool> apply-is-preos: false;
     in-out property <[ApplyPrimitiveRow]> apply-primitives: [];
@@ -213,6 +216,11 @@ export component MainWindow inherits Window {
     in-out property <[FingerprintDiffItem]> mismatch-diff-rows: [];
 
     callback select-language(string);
+    callback select-disk(int);
+    callback select-item(int);
+    callback open-context-menu(int, length, length);
+    callback open-partition-detail(int);
+    callback refresh-disks();
     callback open-repo();
     callback open-issues();
     callback open-settings();
@@ -232,27 +240,32 @@ export component MainWindow inherits Window {
 
     FocusScope {
         key-pressed(event) => {
-            if event.text == Key.Escape && root.active-dialog != ActiveDialog.none {
-                if root.active-dialog == ActiveDialog.crash-report {
-                    root.crash-dismissed();
-                } else {
-                    root.active-dialog = ActiveDialog.none;
+            if event.text == Key.Escape {
+                if root.ctx-visible {
+                    root.ctx-visible = false;
+                    return accept;
                 }
-                return accept;
+                if root.active-dialog != ActiveDialog.none {
+                    if root.active-dialog == ActiveDialog.crash-report {
+                        root.crash-dismissed();
+                    } else {
+                        root.active-dialog = ActiveDialog.none;
+                    }
+                    return accept;
+                }
             }
             return reject;
         }
 
         VerticalLayout {
-            // Top bar shell
+            // Title bar
             Rectangle {
-                height: 60px;
+                height: 44px;
                 background: Theme.card;
 
                 HorizontalLayout {
-                    padding-left: Theme.space-5;
-                    padding-right: Theme.space-5;
-                    spacing: Theme.space-3;
+                    padding-left: Theme.space-4;
+                    padding-right: Theme.space-4;
                     alignment: space-between;
 
                     HorizontalLayout {
@@ -264,8 +277,8 @@ export component MainWindow inherits Window {
 
                             Image {
                                 source: Theme.mascot-ready;
-                                width: 32px;
-                                height: 32px;
+                                width: 26px;
+                                height: 26px;
                                 image-fit: contain;
                             }
                         }
@@ -273,8 +286,7 @@ export component MainWindow inherits Window {
                         Text {
                             text: @tr("CrabbyPart");
                             color: Theme.text-primary;
-                            font-family: Theme.font-ui;
-                            font-size: 16px;
+                            font-size: 15px;
                             font-weight: Theme.weight-bold;
                             vertical-alignment: center;
                         }
@@ -295,12 +307,11 @@ export component MainWindow inherits Window {
                         spacing: Theme.space-2;
                         alignment: end;
 
-                        // Temporary ID / EN switcher (also available in Settings dialog)
                         VerticalLayout {
                             alignment: center;
 
                             Rectangle {
-                                height: 34px;
+                                height: 28px;
                                 background: Theme.muted;
                                 border-radius: Theme.radius-md;
                                 border-width: 1px;
@@ -313,35 +324,137 @@ export component MainWindow inherits Window {
                                     if root.current-language == "id": ButtonPrimary {
                                         text: @tr("ID");
                                         accent-color: Theme.lavender-action;
-                                        min-height: 28px;
+                                        min-height: 22px;
                                         clicked => { root.select-language("id"); }
                                     }
 
                                     if root.current-language != "id": ButtonDefault {
                                         text: @tr("ID");
-                                        min-height: 28px;
+                                        min-height: 22px;
                                         clicked => { root.select-language("id"); }
                                     }
 
                                     if root.current-language == "en": ButtonPrimary {
                                         text: @tr("EN");
                                         accent-color: Theme.lavender-action;
-                                        min-height: 28px;
+                                        min-height: 22px;
                                         clicked => { root.select-language("en"); }
                                     }
 
                                     if root.current-language != "en": ButtonDefault {
                                         text: @tr("EN");
-                                        min-height: 28px;
+                                        min-height: 22px;
                                         clicked => { root.select-language("en"); }
                                     }
                                 }
                             }
                         }
+                    }
+                }
+
+                Rectangle {
+                    y: parent.height - 1px;
+                    width: parent.width;
+                    height: 1px;
+                    background: Theme.border-default;
+                }
+            }
+
+            // Action toolbar (§3.2)
+            Rectangle {
+                height: 52px;
+                background: Theme.subtle;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-4;
+                    padding-right: Theme.space-4;
+                    spacing: Theme.space-2;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-1;
 
                         VerticalLayout {
                             alignment: center;
+                            ButtonDefault {
+                                text: @tr("Shrink");
+                                enabled: root.sel-can-shrink;
+                                clicked => { root.active-dialog = ActiveDialog.shrink; }
+                            }
+                        }
 
+                        VerticalLayout {
+                            alignment: center;
+                            ButtonDefault {
+                                text: @tr("Extend");
+                                enabled: root.sel-can-extend;
+                                clicked => { root.active-dialog = ActiveDialog.extend; }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            ButtonDefault {
+                                text: @tr("Merge");
+                                enabled: root.sel-can-merge;
+                                clicked => { root.active-dialog = ActiveDialog.merge; }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            ButtonDefault {
+                                text: @tr("Move/Resize");
+                                enabled: root.sel-can-move;
+                                clicked => { root.active-dialog = ActiveDialog.move-resize; }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle { width: 1px; height: 24px; background: Theme.border-strong; }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            ButtonDefault {
+                                text: @tr("Undo");
+                                enabled: root.can-undo;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            ButtonDefault {
+                                text: @tr("Redo");
+                                enabled: root.can-redo;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            ButtonPrimary {
+                                text: @tr("Apply");
+                                enabled: root.can-apply;
+                                clicked => { root.active-dialog = ActiveDialog.apply; }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.space-1;
+
+                        VerticalLayout {
+                            alignment: center;
+                            ButtonDefault {
+                                text: root.is-enumerating ? @tr("Scanning…") : @tr("Refresh");
+                                enabled: !root.is-enumerating;
+                                clicked => { root.refresh-disks(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
                             ButtonDefault {
                                 text: @tr("Settings");
                                 clicked => {
@@ -353,7 +466,6 @@ export component MainWindow inherits Window {
 
                         VerticalLayout {
                             alignment: center;
-
                             ButtonDefault {
                                 text: @tr("Logs");
                                 clicked => {
@@ -365,7 +477,6 @@ export component MainWindow inherits Window {
 
                         VerticalLayout {
                             alignment: center;
-
                             ButtonDefault {
                                 text: @tr("Report Bug");
                                 clicked => {
@@ -378,20 +489,7 @@ export component MainWindow inherits Window {
 
                         VerticalLayout {
                             alignment: center;
-
                             ButtonDefault {
-                                text: @tr("Licenses");
-                                clicked => {
-                                    root.license-copy-status = CopyStatus.idle;
-                                    root.active-dialog = ActiveDialog.licenses;
-                                }
-                            }
-                        }
-
-                        VerticalLayout {
-                            alignment: center;
-
-                            ButtonPrimary {
                                 text: @tr("About");
                                 clicked => {
                                     root.open-url-failed = false;
@@ -410,127 +508,474 @@ export component MainWindow inherits Window {
                 }
             }
 
-            // Main content area
-            VerticalLayout {
-                padding: Theme.space-5;
-                spacing: Theme.space-4;
+            // 3-column workspace (#9)
+            HorizontalLayout {
+                padding: Theme.space-3;
+                spacing: Theme.space-3;
                 vertical-stretch: 1;
 
-                if root.open-url-failed: AlertBanner {
-                    variant: AlertVariant.danger;
-                    title: @tr("Could not open your default browser.");
-                    message: "";
-                }
-
+                // Left panel — Disk List (§3.3)
                 Rectangle {
+                    width: 244px;
                     background: Theme.card;
-                    border-radius: Theme.radius-xl;
+                    border-radius: Theme.radius-lg;
                     border-width: 1px;
                     border-color: Theme.border-default;
-                    vertical-stretch: 1;
+                    clip: true;
 
                     VerticalLayout {
-                        padding: Theme.space-6;
-                        spacing: Theme.space-4;
-                        alignment: center;
+                        padding: Theme.space-3;
+                        spacing: Theme.space-2;
 
                         Text {
-                            text: @tr("Welcome to CrabbyPart");
+                            text: @tr("Disks");
                             color: Theme.text-primary;
-                            font-family: Theme.font-ui;
-                            font-size: 20px;
-                            font-weight: Theme.weight-bold;
-                            horizontal-alignment: center;
-                        }
-
-                        Text {
-                            text: @tr("Disk discovery, visual partition map, and operation planner arrive in milestones M1–M2.");
-                            color: Theme.text-secondary;
-                            font-family: Theme.font-ui;
-                            font-size: Theme.font-size-body;
-                            horizontal-alignment: center;
-                            wrap: word-wrap;
-                        }
-
-                        HorizontalLayout {
-                            alignment: center;
-                            spacing: Theme.space-2;
-
-                            BadgePill {
-                                text: @tr("Data: {}", root.data-location);
-                                bg-color: Theme.subtle;
-                                fg-color: Theme.text-secondary;
-                                ring-color: Theme.border-default;
-                            }
-
-                            BadgePill {
-                                text: @tr("Unit preview: {}", root.unit-sample-label);
-                                bg-color: Theme.mint-soft;
-                                fg-color: Theme.mint-action;
-                            }
-                        }
-
-                        Text {
-                            text: @tr("Mascot Expressions");
-                            color: Theme.text-primary;
-                            font-family: Theme.font-ui;
                             font-size: Theme.font-size-section-title;
                             font-weight: Theme.weight-bold;
-                            horizontal-alignment: center;
                         }
 
-                        HorizontalLayout {
-                            spacing: Theme.space-3;
+                        if root.disks.length == 0: Rectangle {
+                            vertical-stretch: 1;
+                            background: Theme.subtle;
+                            border-radius: Theme.radius-md;
+                            border-width: 1px;
+                            border-color: Theme.border-default;
 
-                            MascotChip {
-                                source: Theme.mascot-ready;
-                                label: @tr("Ready");
-                            }
+                            VerticalLayout {
+                                padding: Theme.space-3;
+                                spacing: Theme.space-2;
+                                alignment: center;
 
-                            MascotChip {
-                                source: Theme.mascot-working;
-                                label: @tr("Working");
-                            }
+                                Image {
+                                    source: root.is-enumerating ? Theme.mascot-working : (root.enum-error-message != "" ? Theme.mascot-warning : Theme.mascot-ready);
+                                    width: 56px;
+                                    height: 56px;
+                                    image-fit: contain;
+                                    horizontal-alignment: center;
+                                }
 
-                            MascotChip {
-                                source: Theme.mascot-warning;
-                                label: @tr("Warning");
-                            }
-
-                            MascotChip {
-                                source: Theme.mascot-error;
-                                label: @tr("Error");
+                                Text {
+                                    text: root.is-enumerating
+                                        ? @tr("Scanning physical disks…")
+                                        : (root.enum-error-message != "" ? root.enum-error-message : @tr("No accessible disks found."));
+                                    color: Theme.text-secondary;
+                                    font-size: Theme.font-size-small;
+                                    horizontal-alignment: center;
+                                    wrap: word-wrap;
+                                }
                             }
                         }
+
+                        if root.disks.length > 0: Flickable {
+                            vertical-stretch: 1;
+                            content-height: disk-list-layout.preferred-height;
+
+                            disk-list-layout := VerticalLayout {
+                                spacing: Theme.space-2;
+
+                                for disk[idx] in root.disks: Rectangle {
+                                    border-radius: Theme.radius-md;
+                                    border-width: idx == root.selected-disk-index ? 2px : 1px;
+                                    border-color: idx == root.selected-disk-index
+                                        ? Theme.lavender-action
+                                        : (disk.blocked ? Theme.danger-border : Theme.border-default);
+                                    background: idx == root.selected-disk-index
+                                        ? Theme.lavender-soft
+                                        : (disk.blocked ? Theme.danger-soft : Theme.subtle);
+                                    accessible-role: button;
+                                    accessible-label: disk.model;
+
+                                    VerticalLayout {
+                                        padding: Theme.space-2;
+                                        spacing: 3px;
+
+                                        HorizontalLayout {
+                                            alignment: space-between;
+                                            spacing: Theme.space-1;
+
+                                            Text {
+                                                text: @tr("Disk {}", disk.disk-number);
+                                                color: Theme.text-primary;
+                                                font-size: Theme.font-size-body;
+                                                font-weight: Theme.weight-bold;
+                                            }
+
+                                            BadgePill {
+                                                text: disk.status-badge;
+                                                bg-color: disk.blocked ? Theme.danger-soft : Theme.mint-soft;
+                                                fg-color: disk.blocked ? Theme.danger : Theme.mint-action;
+                                            }
+                                        }
+
+                                        Text {
+                                            text: disk.model;
+                                            color: Theme.text-secondary;
+                                            font-size: Theme.font-size-small;
+                                            overflow: elide;
+                                        }
+
+                                        HorizontalLayout {
+                                            alignment: space-between;
+
+                                            Text {
+                                                text: disk.meta;
+                                                color: Theme.text-muted;
+                                                font-family: Theme.font-mono;
+                                                font-size: Theme.font-size-small;
+                                            }
+
+                                            Text {
+                                                text: disk.capacity;
+                                                color: Theme.text-primary;
+                                                font-family: Theme.font-mono;
+                                                font-size: Theme.font-size-small;
+                                                font-weight: Theme.weight-semibold;
+                                            }
+                                        }
+                                    }
+
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.select-disk(idx); }
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            background: Theme.subtle;
+                            border-radius: Theme.radius-md;
+                            border-width: 1px;
+                            border-color: Theme.border-default;
+
+                            Text {
+                                x: Theme.space-2;
+                                y: Theme.space-2;
+                                width: parent.width - Theme.space-4;
+                                text: @tr("Read-only inspection. Changes are never written until you confirm Apply.");
+                                color: Theme.text-muted;
+                                font-size: Theme.font-size-small;
+                                wrap: word-wrap;
+                            }
+                            height: 48px;
+                        }
+                    }
+                }
+
+                // Center workspace — Disk Map (§3.4) + Partition Table (§3.5)
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: Theme.space-3;
+
+                    if root.open-url-failed: AlertBanner {
+                        variant: AlertVariant.danger;
+                        title: @tr("Could not open your default browser.");
+                        message: "";
+                    }
+
+                    if root.bitlocker-probe-unavailable: AlertBanner {
+                        variant: AlertVariant.warning;
+                        title: @tr("BitLocker probe unavailable");
+                        message: @tr("Run CrabbyPart as Administrator so encrypted volumes can be verified safely.");
+                    }
+
+                    // Blocked-disk banners (#1173 BitLocker / #1403 other blockers)
+                    if root.selected-disk-blocker-kind == 1: AlertBanner {
+                        variant: AlertVariant.danger;
+                        title: @tr("Operations blocked for data safety (D8 — BitLocker)");
+                        message: @tr("CrabbyPart does not modify BitLocker or Device Encryption volumes directly (suspending alone is not enough). Decrypt the volume in Windows Settings / Control Panel, then click Refresh.");
+                    }
+
+                    if root.selected-disk-blocker-kind == 2: AlertBanner {
+                        variant: AlertVariant.danger;
+                        title: @tr("Disk is offline");
+                        message: @tr("Bring this disk Online in Disk Management before planning any operation.");
+                    }
+
+                    if root.selected-disk-blocker-kind == 3: AlertBanner {
+                        variant: AlertVariant.danger;
+                        title: @tr("Disk is read-only");
+                        message: @tr("The read-only attribute is active (hardware switch or diskpart). Operations are disabled.");
+                    }
+
+                    if root.selected-disk-blocker-kind == 4: AlertBanner {
+                        variant: AlertVariant.danger;
+                        title: @tr("Dynamic disk (LDM) not supported");
+                        message: @tr("v1 supports basic GPT and MBR disks only.");
+                    }
+
+                    if root.selected-disk-blocker-kind == 5: AlertBanner {
+                        variant: AlertVariant.danger;
+                        title: @tr("Storage Spaces / virtual RAID not supported");
+                        message: @tr("Virtual Storage Spaces volumes are outside v1 scope.");
+                    }
+
+                    // Graphical Disk Map (§3.4)
+                    Rectangle {
+                        height: 150px;
+                        background: Theme.card;
+                        border-radius: Theme.radius-lg;
+                        border-width: 1px;
+                        border-color: Theme.border-default;
 
                         VerticalLayout {
+                            padding: Theme.space-3;
                             spacing: Theme.space-2;
 
-                            AlertBanner {
-                                variant: AlertVariant.success;
-                                title: @tr("Ready to continue");
-                                message: @tr("Validation passed and no conflicts were found.");
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: @tr("Disk Map");
+                                    color: Theme.text-primary;
+                                    font-size: Theme.font-size-section-title;
+                                    font-weight: Theme.weight-bold;
+                                }
+
+                                Text {
+                                    text: @tr("Right-click any block for actions & details");
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-size-small;
+                                }
                             }
 
-                            AlertBanner {
-                                variant: AlertVariant.warning;
-                                title: @tr("Heads up");
-                                message: @tr("Moving a Recovery partition requires Pre-OS mode.");
+                            if root.layout-items.length == 0: Rectangle {
+                                vertical-stretch: 1;
+                                background: Theme.subtle;
+                                border-radius: Theme.radius-md;
+                                border-width: 1px;
+                                border-color: Theme.border-default;
+
+                                Text {
+                                    text: @tr("Select a disk on the left to inspect its partitions.");
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-size-small;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
                             }
 
-                            AlertBanner {
-                                variant: AlertVariant.danger;
-                                title: @tr("Action blocked");
-                                message: @tr("BitLocker encryption must be disabled before resizing.");
+                            if root.layout-items.length > 0: HorizontalLayout {
+                                vertical-stretch: 1;
+                                spacing: 4px;
+
+                                for item in root.layout-items: Rectangle {
+                                    horizontal-stretch: max(0.05, item.weight);
+                                    border-radius: Theme.radius-md;
+                                    border-width: item.item-index == root.selected-item-index ? 2px : 1px;
+                                    border-color: item.item-index == root.selected-item-index
+                                        ? Theme.text-primary
+                                        : (item.tone-index == 1 ? Theme.coral-action : (item.tone-index == 2 ? Theme.lavender-action : (item.tone-index == 3 ? Theme.border-strong : Theme.mint-action)));
+                                    background: item.tone-index == 1 ? Theme.coral-soft : (item.tone-index == 2 ? Theme.lavender-soft : (item.tone-index == 3 ? Theme.subtle : Theme.mint-soft));
+                                    clip: true;
+
+                                    VerticalLayout {
+                                        padding: Theme.space-2;
+                                        spacing: 4px;
+                                        alignment: space-between;
+
+                                        HorizontalLayout {
+                                            spacing: 2px;
+
+                                            if item.status-icon != "": Text {
+                                                text: item.status-icon;
+                                                font-size: Theme.font-size-small;
+                                                vertical-alignment: center;
+                                            }
+
+                                            Text {
+                                                text: item.is-unallocated ? @tr("Unalloc") : (item.mount-path != "—" ? item.mount-path : item.label);
+                                                color: Theme.text-primary;
+                                                font-size: Theme.font-size-body;
+                                                font-weight: Theme.weight-bold;
+                                                overflow: elide;
+                                                horizontal-stretch: 1;
+                                            }
+                                        }
+
+                                        Text {
+                                            text: item.is-unallocated ? item.capacity : item.fs-label + " · " + item.capacity;
+                                            color: Theme.text-secondary;
+                                            font-size: Theme.font-size-small;
+                                            overflow: elide;
+                                        }
+
+                                        if !item.is-unallocated: Rectangle {
+                                            height: 6px;
+                                            border-radius: Theme.radius-pill;
+                                            background: Theme.border-default;
+                                            clip: true;
+
+                                            Rectangle {
+                                                x: 0px;
+                                                y: 0px;
+                                                height: parent.height;
+                                                width: parent.width * max(0.0, min(1.0, item.used-ratio));
+                                                border-radius: Theme.radius-pill;
+                                                background: item.tone-index == 1 ? Theme.coral-action : (item.tone-index == 2 ? Theme.lavender-action : Theme.mint-action);
+                                            }
+                                        }
+                                    }
+
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        pointer-event(event) => {
+                                            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                                                root.open-context-menu(item.item-index, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                                            }
+                                        }
+                                        clicked => { root.select-item(item.item-index); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Partition Table (§3.5)
+                    Rectangle {
+                        vertical-stretch: 1;
+                        background: Theme.card;
+                        border-radius: Theme.radius-lg;
+                        border-width: 1px;
+                        border-color: Theme.border-default;
+                        clip: true;
+
+                        VerticalLayout {
+                            // Header row
+                            Rectangle {
+                                height: 34px;
+                                background: Theme.muted;
+
+                                HorizontalLayout {
+                                    padding-left: Theme.space-3;
+                                    padding-right: Theme.space-3;
+                                    spacing: Theme.space-2;
+
+                                    Text { text: @tr("Volume"); width: 54px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
+                                    Text { text: @tr("Label / GPT Name"); horizontal-stretch: 2; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
+                                    Text { text: @tr("FS"); width: 56px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
+                                    Text { text: @tr("Capacity"); width: 76px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
+                                    Text { text: @tr("Used"); width: 72px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
+                                    Text { text: @tr("Free"); width: 72px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
+                                    Text { text: @tr("Offset"); horizontal-stretch: 2; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
+                                    Text { text: @tr("Flags"); horizontal-stretch: 2; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
+                                    Text { text: @tr("Status"); width: 82px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
+                                }
+                            }
+
+                            Flickable {
+                                vertical-stretch: 1;
+                                content-height: table-layout.preferred-height;
+
+                                table-layout := VerticalLayout {
+                                    for item in root.layout-items: Rectangle {
+                                        height: 38px;
+                                        background: item.item-index == root.selected-item-index
+                                            ? Theme.lavender-soft
+                                            : (item.is-unallocated ? Theme.subtle : Theme.card);
+
+                                        HorizontalLayout {
+                                            padding-left: Theme.space-3;
+                                            padding-right: Theme.space-3;
+                                            spacing: Theme.space-2;
+
+                                            Text { text: item.mount-path; width: 54px; color: Theme.text-primary; font-family: Theme.font-mono; font-size: Theme.font-size-mono; vertical-alignment: center; overflow: elide; }
+                                            Text { text: item.label; horizontal-stretch: 2; color: Theme.text-primary; font-size: Theme.font-size-small; font-weight: item.is-unallocated ? Theme.weight-regular : Theme.weight-semibold; vertical-alignment: center; overflow: elide; }
+                                            Text { text: item.fs-label; width: 56px; color: Theme.text-secondary; font-family: Theme.font-mono; font-size: Theme.font-size-mono; vertical-alignment: center; overflow: elide; }
+                                            Text { text: item.capacity; width: 76px; color: Theme.text-primary; font-family: Theme.font-mono; font-size: Theme.font-size-mono; vertical-alignment: center; overflow: elide; }
+                                            Text { text: item.used-label; width: 72px; color: Theme.text-secondary; font-family: Theme.font-mono; font-size: Theme.font-size-mono; vertical-alignment: center; overflow: elide; }
+                                            Text { text: item.free-label; width: 72px; color: Theme.text-secondary; font-family: Theme.font-mono; font-size: Theme.font-size-mono; vertical-alignment: center; overflow: elide; }
+                                            Text { text: item.offset-range; horizontal-stretch: 2; color: Theme.text-muted; font-family: Theme.font-mono; font-size: Theme.font-size-small; vertical-alignment: center; overflow: elide; }
+                                            Text { text: item.flags; horizontal-stretch: 2; color: Theme.text-secondary; font-size: Theme.font-size-small; vertical-alignment: center; overflow: elide; }
+                                            Text {
+                                                text: item.status-icon == "" ? item.status-text : item.status-icon + " " + item.status-text;
+                                                width: 82px;
+                                                color: item.blocked && !item.is-unallocated ? Theme.danger : (item.status-icon == "⚠" ? Theme.warning : Theme.success);
+                                                font-size: Theme.font-size-badge;
+                                                font-weight: Theme.weight-semibold;
+                                                vertical-alignment: center;
+                                                overflow: elide;
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            y: parent.height - 1px;
+                                            width: parent.width;
+                                            height: 1px;
+                                            background: Theme.border-default;
+                                        }
+
+                                        TouchArea {
+                                            mouse-cursor: pointer;
+                                            pointer-event(event) => {
+                                                if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                                                    root.open-context-menu(item.item-index, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                                                }
+                                            }
+                                            clicked => { root.select-item(item.item-index); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Right panel slot — Pending Operations (wired in task 019)
+                Rectangle {
+                    width: 224px;
+                    background: Theme.card;
+                    border-radius: Theme.radius-lg;
+                    border-width: 1px;
+                    border-color: Theme.border-default;
+
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-2;
+
+                        Text {
+                            text: @tr("Pending Operations");
+                            color: Theme.text-primary;
+                            font-size: Theme.font-size-section-title;
+                            font-weight: Theme.weight-bold;
+                        }
+
+                        Rectangle {
+                            vertical-stretch: 1;
+                            background: Theme.subtle;
+                            border-radius: Theme.radius-md;
+                            border-width: 1px;
+                            border-color: Theme.border-default;
+
+                            VerticalLayout {
+                                padding: Theme.space-3;
+                                spacing: Theme.space-2;
+                                alignment: center;
+
+                                Text {
+                                    text: @tr("No pending operations.");
+                                    color: Theme.text-secondary;
+                                    font-size: Theme.font-size-small;
+                                    font-weight: Theme.weight-semibold;
+                                    horizontal-alignment: center;
+                                }
+
+                                Text {
+                                    text: @tr("Select a partition and queue Shrink, Extend, Merge, or Move/Resize.");
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-size-small;
+                                    horizontal-alignment: center;
+                                    wrap: word-wrap;
+                                }
                             }
                         }
                     }
                 }
             }
 
-            // Status footer
+            // Status bar
             Rectangle {
-                height: 36px;
+                height: 32px;
                 background: Theme.card;
 
                 Rectangle {
@@ -541,22 +986,39 @@ export component MainWindow inherits Window {
                 }
 
                 HorizontalLayout {
-                    padding-left: Theme.space-5;
-                    padding-right: Theme.space-5;
+                    padding-left: Theme.space-4;
+                    padding-right: Theme.space-4;
+                    spacing: Theme.space-2;
                     alignment: space-between;
 
-                    Text {
-                        text: @tr("Portable · No background services");
-                        color: Theme.text-muted;
-                        font-family: Theme.font-ui;
-                        font-size: Theme.font-size-small;
-                        vertical-alignment: center;
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+
+                        Text {
+                            text: root.status-text == "" ? @tr("Ready") : root.status-text;
+                            color: Theme.text-secondary;
+                            font-size: Theme.font-size-small;
+                            vertical-alignment: center;
+                        }
+
+                        if root.hotplug-active: Text {
+                            text: "· " + @tr("Hot-plug active");
+                            color: Theme.mint-action;
+                            font-size: Theme.font-size-small;
+                            vertical-alignment: center;
+                        }
+
+                        Text {
+                            text: "· " + root.unit-mode-label + " · " + root.alignment-label;
+                            color: Theme.text-muted;
+                            font-size: Theme.font-size-small;
+                            vertical-alignment: center;
+                        }
                     }
 
                     Text {
                         text: @tr("Made with Slint");
                         color: Theme.text-muted;
-                        font-family: Theme.font-ui;
                         font-size: Theme.font-size-small;
                         font-weight: Theme.weight-semibold;
                         vertical-alignment: center;
@@ -566,6 +1028,54 @@ export component MainWindow inherits Window {
         }
     }
 
+    // Right-click context menu overlay (#1029 / #1046)
+    if root.ctx-visible: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: transparent;
+
+        TouchArea {
+            clicked => { root.ctx-visible = false; }
+        }
+
+        PartitionContextMenu {
+            x: max(8px, min(root.ctx-x, parent.width - self.width - 8px));
+            y: max(8px, min(root.ctx-y, parent.height - self.height - 8px));
+            header: root.ctx-header;
+            blocked: root.ctx-blocked;
+            can-shrink: root.ctx-can-shrink;
+            can-extend: root.ctx-can-extend;
+            can-merge: root.ctx-can-merge;
+            can-move: root.ctx-can-move;
+            blocker-hint: root.ctx-blocker-hint;
+            shrink-clicked => {
+                root.ctx-visible = false;
+                root.select-item(root.ctx-item-index);
+                root.active-dialog = ActiveDialog.shrink;
+            }
+            extend-clicked => {
+                root.ctx-visible = false;
+                root.select-item(root.ctx-item-index);
+                root.active-dialog = ActiveDialog.extend;
+            }
+            merge-clicked => {
+                root.ctx-visible = false;
+                root.select-item(root.ctx-item-index);
+                root.active-dialog = ActiveDialog.merge;
+            }
+            move-resize-clicked => {
+                root.ctx-visible = false;
+                root.select-item(root.ctx-item-index);
+                root.active-dialog = ActiveDialog.move-resize;
+            }
+            detail-clicked => {
+                root.ctx-visible = false;
+                root.open-partition-detail(root.ctx-item-index);
+            }
+        }
+    }
+
+    // Modal dialogs
     if root.active-dialog == ActiveDialog.about: AboutDialog {
         width: parent.width;
         height: parent.height;

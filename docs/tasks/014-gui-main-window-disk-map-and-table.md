@@ -14,15 +14,16 @@
 Membangun layar utama **CrabbyPart** lengkap yang menampilkan data disk nyata secara read-only melalui worker thread (tidak pernah memanggil Win32 langsung dari Slint).
 
 ## Ruang Lingkup
-- [ ] Implementasikan `Toolbar` atas (`Shrink`, `Extend`, `Merge`, `Move/Resize`, `Undo`, `Redo`, `Apply`, `Refresh`, akses menu cepat) yang status aktif/nonaktifnya mengikuti `PartitionCapabilities`.
-- [ ] Implementasikan Panel Kiri **Daftar Disk** (`§3.3`): nomor disk, model, bus, kapasitas, sektor `512`/`512e`/`4Kn`, `GPT`/`MBR`, badge status (`Online`, `Offline`, `Read-only`, `LDM`, `Storage Spaces`).
-- [ ] Implementasikan Area Tengah **Peta Disk Grafis** (`§3.4`):
+- [x] Implementasikan `Toolbar` atas (`Shrink`, `Extend`, `Merge`, `Move/Resize`, `Undo`, `Redo`, `Apply`, `Refresh`, akses menu cepat) yang status aktif/nonaktifnya mengikuti `PartitionCapabilities`.
+- [x] Implementasikan Panel Kiri **Daftar Disk** (`§3.3`): nomor disk, model, bus, kapasitas, sektor `512`/`512e`/`4Kn`, `GPT`/`MBR`, badge status (`Online`, `Offline`, `Read-only`, `LDM`, `Storage Spaces`).
+- [x] Implementasikan Area Tengah **Peta Disk Grafis** (`§3.4`):
   - Blok proporsional dengan lebar minimum agar `ESP`, `MSR`, `Recovery` tetap mudah diklik.
   - Bar terpakai/kosong, label + ikon (aman buta warna), penanda blocker/warning.
-- [ ] Implementasikan Area Bawah **Tabel Partisi** (`§3.5`): huruf/path, label/nama GPT, FS, kapasitas/terpakai/kosong (mengikuti satuan biner/desimal), tipe/skema, offset awal–akhir, flag, status validasi + tooltip alasan.
-- [ ] Sinkronisasi seleksi dua arah antara blok Peta Disk, baris Tabel Partisi, dan tombol Toolbar.
-- [ ] Tampilkan banner state terblokir untuk BitLocker (`#1173`) dan pemblokir lain (`#1403`).
-- [ ] Hubungkan Refresh manual & event hot-plug (`013`) lewat channel async ke UI.
+- [x] Implementasikan Area Bawah **Tabel Partisi** (`§3.5`): huruf/path, label/nama GPT, FS, kapasitas/terpakai/kosong (mengikuti satuan biner/desimal), tipe/skema, offset awal–akhir, flag, status validasi + tooltip alasan.
+- [x] Sinkronisasi seleksi dua arah antara blok Peta Disk, baris Tabel Partisi, dan tombol Toolbar.
+- [x] Tampilkan banner state terblokir untuk BitLocker (`#1173`) dan pemblokir lain (`#1403`).
+- [x] Hubungkan Refresh manual & event hot-plug (`013`) lewat channel async ke UI.
+- [ ] Verifikasi visual interaktif (`>= 30 fps`, navigasi keyboard live, dan klik-kanan live) *(terhalang prompt UAC `requireAdministrator` di shell non-interaktif).*
 
 ## Di Luar Lingkup
 - Eksekusi perubahan disk & dialog Shrink/Extend/Merge/Move (`020`–`021`).

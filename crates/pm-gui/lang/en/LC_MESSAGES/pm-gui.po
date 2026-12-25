@@ -719,3 +719,120 @@ msgstr "This plan modifies system, boot, ESP, Recovery, or MBR boot partitions. 
 
 msgid "Your PC will reboot into the WinRE RAM disk so the entire plan runs offline and consistently."
 msgstr "Your PC will reboot into the WinRE RAM disk so the entire plan runs offline and consistently."
+
+msgid "Apply"
+msgstr "Apply"
+
+msgid "BitLocker probe unavailable"
+msgstr "BitLocker probe unavailable"
+
+msgid "Bring this disk Online in Disk Management before planning any operation."
+msgstr "Bring this disk Online in Disk Management before planning any operation."
+
+msgid "Capacity"
+msgstr "Capacity"
+
+msgid "CrabbyPart does not modify BitLocker or Device Encryption volumes directly (suspending alone is not enough). Decrypt the volume in Windows Settings / Control Panel, then click Refresh."
+msgstr "CrabbyPart does not modify BitLocker or Device Encryption volumes directly (suspending alone is not enough). Decrypt the volume in Windows Settings / Control Panel, then click Refresh."
+
+msgid "Disk {}"
+msgstr "Disk {}"
+
+msgid "Disk is offline"
+msgstr "Disk is offline"
+
+msgid "Disk is read-only"
+msgstr "Disk is read-only"
+
+msgid "Disk Map"
+msgstr "Disk Map"
+
+msgid "Disks"
+msgstr "Disks"
+
+msgid "Dynamic disk (LDM) not supported"
+msgstr "Dynamic disk (LDM) not supported"
+
+msgid "Extend"
+msgstr "Extend"
+
+msgid "Flags"
+msgstr "Flags"
+
+msgid "FS"
+msgstr "FS"
+
+msgid "Hot-plug active"
+msgstr "Hot-plug active"
+
+msgid "Label / GPT Name"
+msgstr "Label / GPT Name"
+
+msgid "Merge"
+msgstr "Merge"
+
+msgid "Move/Resize"
+msgstr "Move/Resize"
+
+msgid "No accessible disks found."
+msgstr "No accessible disks found."
+
+msgid "No pending operations."
+msgstr "No pending operations."
+
+msgid "Offset"
+msgstr "Offset"
+
+msgid "Operations blocked for data safety (D8 — BitLocker)"
+msgstr "Operations blocked for data safety (D8 — BitLocker)"
+
+msgid "Pending Operations"
+msgstr "Pending Operations"
+
+msgid "Read-only inspection. Changes are never written until you confirm Apply."
+msgstr "Read-only inspection. Changes are never written until you confirm Apply."
+
+msgid "Redo"
+msgstr "Redo"
+
+msgid "Refresh"
+msgstr "Refresh"
+
+msgid "Right-click any block for actions & details"
+msgstr "Right-click any block for actions & details"
+
+msgid "Run CrabbyPart as Administrator so encrypted volumes can be verified safely."
+msgstr "Run CrabbyPart as Administrator so encrypted volumes can be verified safely."
+
+msgid "Scanning physical disks…"
+msgstr "Scanning physical disks…"
+
+msgid "Scanning…"
+msgstr "Scanning…"
+
+msgid "Select a disk on the left to inspect its partitions."
+msgstr "Select a disk on the left to inspect its partitions."
+
+msgid "Select a partition and queue Shrink, Extend, Merge, or Move/Resize."
+msgstr "Select a partition and queue Shrink, Extend, Merge, or Move/Resize."
+
+msgid "Shrink"
+msgstr "Shrink"
+
+msgid "Storage Spaces / virtual RAID not supported"
+msgstr "Storage Spaces / virtual RAID not supported"
+
+msgid "The read-only attribute is active (hardware switch or diskpart). Operations are disabled."
+msgstr "The read-only attribute is active (hardware switch or diskpart). Operations are disabled."
+
+msgid "Undo"
+msgstr "Undo"
+
+msgid "v1 supports basic GPT and MBR disks only."
+msgstr "v1 supports basic GPT and MBR disks only."
+
+msgid "Virtual Storage Spaces volumes are outside v1 scope."
+msgstr "Virtual Storage Spaces volumes are outside v1 scope."
+
+msgid "Volume"
+msgstr "Volume"

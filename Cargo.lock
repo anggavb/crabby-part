@@ -3619,6 +3619,7 @@ dependencies = [
  "pm-engine",
  "pm-model",
  "pm-planner",
+ "pm-platform",
  "serde_json",
  "slint",
  "slint-build",

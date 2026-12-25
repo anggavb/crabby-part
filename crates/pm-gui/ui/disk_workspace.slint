@@ -1,0 +1,32 @@
+// Data structs and reusable list/map/table widgets for the MainWindow disk workspace (#9).
+
+export struct DiskCardItem {
+    disk-number: int,
+    model: string,
+    meta: string,
+    capacity: string,
+    status-badge: string,
+    blocked: bool,
+}
+
+export struct LayoutBlockItem {
+    item-index: int,
+    is-unallocated: bool,
+    mount-path: string,
+    label: string,
+    fs-label: string,
+    capacity: string,
+    used-label: string,
+    free-label: string,
+    scheme: string,
+    offset-range: string,
+    flags: string,
+    used-ratio: float,
+    weight: float,
+    tone-index: int,
+    status-icon: string,
+    status-text: string,
+    tooltip-reason: string,
+    blocked: bool,
+    blocker-hint: string,
+}
