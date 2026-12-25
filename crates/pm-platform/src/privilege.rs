@@ -3,7 +3,7 @@
 use std::fmt;
 
 use thiserror::Error;
-use windows::Win32::Foundation::{CloseHandle, GetLastError, HANDLE, LUID};
+use windows::Win32::Foundation::{GetLastError, HANDLE, LUID};
 use windows::Win32::Security::{
     AdjustTokenPrivileges, LUID_AND_ATTRIBUTES, LookupPrivilegeValueW, SE_BACKUP_NAME,
     SE_MANAGE_VOLUME_NAME, SE_PRIVILEGE_ENABLED, SE_RESTORE_NAME, SE_SYSTEM_ENVIRONMENT_NAME,
@@ -85,16 +85,7 @@ pub enum PrivilegeError {
     OpenToken { code: u32, message: String },
 }
 
-struct OwnedHandle(HANDLE);
-
-impl Drop for OwnedHandle {
-    fn drop(&mut self) {
-        if !self.0.is_invalid() {
-            // SAFETY: `OwnedHandle` exclusively owns the token handle returned by `OpenProcessToken`.
-            let _ = unsafe { CloseHandle(self.0) };
-        }
-    }
-}
+use crate::handle::OwnedHandle;
 
 /// Enables each requested privilege on the current process token.
 ///
@@ -111,7 +102,7 @@ pub fn enable_privileges(
     let mut outcomes = Vec::with_capacity(privileges.len());
 
     for &privilege in privileges {
-        let status = enable_single_privilege(token.0, privilege);
+        let status = enable_single_privilege(token.as_raw(), privilege);
         log_privilege_status(privilege, &status);
         outcomes.push(PrivilegeOutcome { privilege, status });
     }
@@ -135,7 +126,8 @@ fn open_current_process_token() -> Result<OwnedHandle, PrivilegeError> {
             message: err.message(),
         });
     }
-    Ok(OwnedHandle(token))
+    // SAFETY: `OpenProcessToken` returned a fresh handle exclusively owned by this caller.
+    Ok(unsafe { OwnedHandle::from_raw(token) })
 }
 
 fn enable_single_privilege(token: HANDLE, privilege: Privilege) -> PrivilegeStatus {
