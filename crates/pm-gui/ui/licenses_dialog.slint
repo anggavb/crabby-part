@@ -1,0 +1,255 @@
+import { AlertBanner } from "components/alert_banner.slint";
+import { BadgePill } from "components/badge_pill.slint";
+import { ButtonDefault, ButtonPrimary } from "components/button.slint";
+import { AlertVariant, Theme } from "theme.slint";
+
+export enum CopyStatus {
+    idle,
+    copied,
+    failed,
+}
+
+component LicenseRow inherits Rectangle {
+    in property <string> crate-label;
+    in property <string> license-label;
+    in property <bool> show-divider: true;
+
+    height: 34px;
+    background: Theme.card;
+
+    HorizontalLayout {
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        spacing: Theme.space-2;
+        alignment: space-between;
+
+        Text {
+            text: root.crate-label;
+            color: Theme.text-primary;
+            font-family: Theme.font-mono;
+            font-size: Theme.font-size-mono;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        Text {
+            text: root.license-label;
+            color: Theme.text-secondary;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-size-small;
+            font-weight: Theme.weight-semibold;
+            vertical-alignment: center;
+        }
+    }
+
+    if root.show-divider: Rectangle {
+        y: parent.height - 1px;
+        width: parent.width;
+        height: 1px;
+        background: Theme.border-default;
+    }
+}
+
+export component LicensesDialog inherits Rectangle {
+    in property <CopyStatus> copy-status: CopyStatus.idle;
+    callback copy-clicked;
+    callback close-clicked;
+
+    background: #0F172A66;
+
+    TouchArea {
+        clicked => {
+            root.close-clicked();
+        }
+    }
+
+    Rectangle {
+        width: 540px;
+        height: dialog-layout.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.card;
+        border-radius: Theme.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border-default;
+        clip: true;
+
+        TouchArea {}
+
+        dialog-layout := VerticalLayout {
+            Rectangle {
+                height: 52px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-5;
+                    padding-right: Theme.space-5;
+                    spacing: Theme.space-2;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: start;
+
+                        Text {
+                            text: @tr("Third-Party Licenses");
+                            color: Theme.text-primary;
+                            font-family: Theme.font-ui;
+                            font-size: Theme.font-size-dialog-title;
+                            font-weight: Theme.weight-bold;
+                            vertical-alignment: center;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            BadgePill {
+                                text: @tr("cargo-deny ✓");
+                                bg-color: Theme.mint-soft;
+                                fg-color: Theme.mint-action;
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: 28px;
+                        height: 28px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: Theme.radius-sm;
+                        background: close-touch.has-hover ? Theme.muted : transparent;
+                        accessible-role: button;
+                        accessible-label: @tr("Close dialog");
+
+                        Text {
+                            text: "×";
+                            color: Theme.text-muted;
+                            font-family: Theme.font-ui;
+                            font-size: 18px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        close-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.close-clicked();
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    y: parent.height - 1px;
+                    width: parent.width;
+                    height: 1px;
+                    background: Theme.border-default;
+                }
+            }
+
+            VerticalLayout {
+                padding: Theme.space-5;
+                spacing: Theme.space-3;
+
+                Text {
+                    text: @tr("All dependencies are verified compatible with closed-source freeware distribution.");
+                    color: Theme.text-secondary;
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-size-small;
+                    wrap: word-wrap;
+                }
+
+                Rectangle {
+                    border-radius: Theme.radius-md;
+                    border-width: 1px;
+                    border-color: Theme.border-default;
+                    clip: true;
+
+                    VerticalLayout {
+                        LicenseRow {
+                            crate-label: @tr("slint (GUI framework)");
+                            license-label: @tr("Royalty-Free (Attribution)");
+                        }
+
+                        LicenseRow {
+                            crate-label: @tr("windows (Win32 API bindings)");
+                            license-label: @tr("MIT OR Apache-2.0");
+                        }
+
+                        LicenseRow {
+                            crate-label: @tr("wmi (Storage Management WMI)");
+                            license-label: @tr("MIT OR Apache-2.0");
+                        }
+
+                        LicenseRow {
+                            crate-label: @tr("gptman / mbrman (read-only)");
+                            license-label: @tr("MIT");
+                        }
+
+                        LicenseRow {
+                            crate-label: @tr("blake3 (hash verification)");
+                            license-label: @tr("CC0-1.0 OR Apache-2.0");
+                        }
+
+                        LicenseRow {
+                            crate-label: @tr("serde / thiserror / tracing");
+                            license-label: @tr("MIT OR Apache-2.0");
+                            show-divider: false;
+                        }
+                    }
+                }
+
+                Text {
+                    text: @tr("Required attribution: \"Made with Slint\" is displayed in the About CrabbyPart dialog.");
+                    color: Theme.text-muted;
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-size-small;
+                    wrap: word-wrap;
+                }
+
+                if root.copy-status == CopyStatus.copied: AlertBanner {
+                    variant: AlertVariant.success;
+                    title: @tr("License list copied to clipboard.");
+                    message: "";
+                }
+
+                if root.copy-status == CopyStatus.failed: AlertBanner {
+                    variant: AlertVariant.danger;
+                    title: @tr("Could not access the clipboard. Please try again.");
+                    message: "";
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.border-default;
+            }
+
+            Rectangle {
+                height: 60px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-5;
+                    padding-right: Theme.space-5;
+                    spacing: Theme.space-2;
+                    alignment: space-between;
+
+                    ButtonDefault {
+                        text: @tr("Copy License List");
+                        clicked => {
+                            root.copy-clicked();
+                        }
+                    }
+
+                    ButtonPrimary {
+                        text: @tr("Close");
+                        clicked => {
+                            root.close-clicked();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

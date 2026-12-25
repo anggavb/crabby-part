@@ -1,0 +1,163 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: CrabbyPart 0.1.0\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: id\n"
+
+msgid "About"
+msgstr "Tentang"
+
+msgid "About CrabbyPart"
+msgstr "Tentang CrabbyPart"
+
+msgid "Action blocked"
+msgstr "Tindakan diblokir"
+
+msgid "A friendly, relaxed Windows partition manager that stays strict about data safety."
+msgstr "Pengatur partisi Windows yang ramah, santai, dan tetap tegas soal keamanan data."
+
+msgid "All dependencies are verified compatible with closed-source freeware distribution."
+msgstr "Semua dependensi telah diverifikasi kompatibel untuk distribusi freeware closed-source."
+
+msgid "BitLocker encryption must be disabled before resizing."
+msgstr "Enkripsi BitLocker wajib dinonaktifkan sebelum mengubah ukuran partisi."
+
+msgid "blake3 (hash verification)"
+msgstr "blake3 (verifikasi hash)"
+
+msgid "Cancel"
+msgstr "Batal"
+
+msgid "cargo-deny ✓"
+msgstr "cargo-deny ✓"
+
+msgid "CC0-1.0 OR Apache-2.0"
+msgstr "CC0-1.0 OR Apache-2.0"
+
+msgid "Close"
+msgstr "Tutup"
+
+msgid "Close dialog"
+msgstr "Tutup dialog"
+
+msgid "Continue"
+msgstr "Lanjutkan"
+
+msgid "Copy License List"
+msgstr "Salin Daftar Lisensi"
+
+msgid "Could not access the clipboard. Please try again."
+msgstr "Clipboard tidak bisa diakses. Silakan coba lagi."
+
+msgid "Could not open your default browser."
+msgstr "Browser default tidak bisa dibuka."
+
+msgid "CrabbyPart"
+msgstr "CrabbyPart"
+
+msgid "CrabbyPart — Windows Partition Manager"
+msgstr "CrabbyPart — Pengatur Partisi Windows"
+
+msgid "Disk discovery, visual partition map, and operation planner arrive in milestones M1–M2."
+msgstr "Deteksi disk, peta partisi visual, dan perencana operasi hadir pada milestone M1–M2."
+
+msgid "EN"
+msgstr "EN"
+
+msgid "Error"
+msgstr "Gagal"
+
+msgid "GitHub Repository ↗"
+msgstr "Repositori GitHub ↗"
+
+msgid "gptman / mbrman (read-only)"
+msgstr "gptman / mbrman (read-only)"
+
+msgid "Heads up"
+msgstr "Perhatian"
+
+msgid "ID"
+msgstr "ID"
+
+msgid "License list copied to clipboard."
+msgstr "Daftar lisensi sudah disalin ke clipboard."
+
+msgid "Licenses"
+msgstr "Lisensi"
+
+msgid "Made with Slint"
+msgstr "Made with Slint"
+
+msgid "Mascot Expressions"
+msgstr "Ekspresi Maskot"
+
+msgid "MIT"
+msgstr "MIT"
+
+msgid "MIT OR Apache-2.0"
+msgstr "MIT OR Apache-2.0"
+
+msgid "Moving a Recovery partition requires Pre-OS mode."
+msgstr "Menggeser partisi Recovery memerlukan mode Pre-OS."
+
+msgid "Portable"
+msgstr "Portable"
+
+msgid "Portable · No background services"
+msgstr "Portable · Tanpa layanan latar belakang"
+
+msgid "Ready"
+msgstr "Siap"
+
+msgid "Ready to continue"
+msgstr "Siap dilanjutkan"
+
+msgid "Report Bug"
+msgstr "Laporkan Bug"
+
+msgid "Report Bug / Issues ↗"
+msgstr "Laporkan Bug / Issues ↗"
+
+msgid "Required attribution: \"Made with Slint\" is displayed in the About CrabbyPart dialog."
+msgstr "Atribusi wajib: \"Made with Slint\" ditampilkan di dialog Tentang CrabbyPart."
+
+msgid "Royalty-Free (Attribution)"
+msgstr "Royalty-Free (Atribusi)"
+
+msgid "serde / thiserror / tracing"
+msgstr "serde / thiserror / tracing"
+
+msgid "slint (GUI framework)"
+msgstr "slint (GUI framework)"
+
+msgid "Slint Royalty-Free License · Rust (cargo-deny verified)"
+msgstr "Slint Royalty-Free License · Rust (cargo-deny verified)"
+
+msgid "Third-Party Licenses"
+msgstr "Lisensi Pihak Ketiga"
+
+msgid "Validation passed and no conflicts were found."
+msgstr "Validasi lulus dan tidak ditemukan konflik."
+
+msgid "Version {}"
+msgstr "Versi {}"
+
+msgid "Version {} Portable · Build {} · Windows 10/11 (x64)"
+msgstr "Versi {} Portable · Build {} · Windows 10/11 (x64)"
+
+msgid "Warning"
+msgstr "Hati-hati"
+
+msgid "Welcome to CrabbyPart"
+msgstr "Selamat datang di CrabbyPart"
+
+msgid "windows (Win32 API bindings)"
+msgstr "windows (windows-rs Win32 API)"
+
+msgid "wmi (Storage Management WMI)"
+msgstr "wmi (Storage Management WMI)"
+
+msgid "Working"
+msgstr "Bekerja"

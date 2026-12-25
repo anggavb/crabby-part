@@ -10,8 +10,12 @@ name = "CrabbyPart"
 path = "src/main.rs"
 
 [dependencies]
+arboard = "3.7.0"
+open = "5.4.5"
 pm-engine = { path = "../pm-engine" }
 slint.workspace = true
+sys-locale = "0.3.2"
+tracing.workspace = true
 
 [build-dependencies]
 embed-manifest = "1.5.1"

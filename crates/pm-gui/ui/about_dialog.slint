@@ -1,0 +1,245 @@
+import { AboutSlint } from "std-widgets.slint";
+import { ButtonDefault, ButtonPrimary } from "components/button.slint";
+import { DialogHeader } from "components/dialog_chrome.slint";
+import { Theme } from "theme.slint";
+
+export component AboutDialog inherits Rectangle {
+    in property <string> app-version;
+    in property <string> build-date;
+    callback open-repo-clicked;
+    callback open-issues-clicked;
+    callback open-licenses-clicked;
+    callback report-bug-clicked;
+    callback close-clicked;
+
+    background: #0F172A66;
+
+    TouchArea {
+        clicked => {
+            root.close-clicked();
+        }
+    }
+
+    Rectangle {
+        width: 440px;
+        height: dialog-layout.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.card;
+        border-radius: Theme.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border-default;
+        clip: true;
+
+        TouchArea {}
+
+        dialog-layout := VerticalLayout {
+            DialogHeader {
+                title: @tr("About CrabbyPart");
+                close-clicked => {
+                    root.close-clicked();
+                }
+            }
+
+            VerticalLayout {
+                padding: Theme.space-5;
+                spacing: Theme.space-3;
+                alignment: center;
+
+                Rectangle {
+                    width: 76px;
+                    height: 76px;
+                    background: Theme.coral-soft;
+                    border-radius: Theme.radius-lg;
+                    border-width: 1px;
+                    border-color: Theme.coral-border;
+
+                    Image {
+                        source: Theme.mascot-ready;
+                        width: 60px;
+                        height: 60px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        image-fit: contain;
+                    }
+                }
+
+                Text {
+                    text: @tr("CrabbyPart");
+                    color: Theme.text-primary;
+                    font-family: Theme.font-ui;
+                    font-size: 20px;
+                    font-weight: Theme.weight-bold;
+                    horizontal-alignment: center;
+                }
+
+                Text {
+                    text: @tr("Version {} Portable · Build {} · Windows 10/11 (x64)", root.app-version, root.build-date);
+                    color: Theme.text-secondary;
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-size-small;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                Text {
+                    text: @tr("A friendly, relaxed Windows partition manager that stays strict about data safety.");
+                    color: Theme.text-secondary;
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-size-body;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: Theme.space-2;
+
+                    Rectangle {
+                        height: 24px;
+                        background: repo-touch.has-hover ? Theme.lavender-soft : transparent;
+                        border-radius: Theme.radius-sm;
+                        accessible-role: button;
+                        accessible-label: @tr("GitHub Repository ↗");
+
+                        HorizontalLayout {
+                            padding-left: Theme.space-2;
+                            padding-right: Theme.space-2;
+                            alignment: center;
+
+                            Text {
+                                text: @tr("GitHub Repository ↗");
+                                color: Theme.lavender-text;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-size-small;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        repo-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.open-repo-clicked();
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: "·";
+                        color: Theme.text-muted;
+                        vertical-alignment: center;
+                    }
+
+                    Rectangle {
+                        height: 24px;
+                        background: issues-touch.has-hover ? Theme.lavender-soft : transparent;
+                        border-radius: Theme.radius-sm;
+                        accessible-role: button;
+                        accessible-label: @tr("Report Bug / Issues ↗");
+
+                        HorizontalLayout {
+                            padding-left: Theme.space-2;
+                            padding-right: Theme.space-2;
+                            alignment: center;
+
+                            Text {
+                                text: @tr("Report Bug / Issues ↗");
+                                color: Theme.lavender-text;
+                                font-family: Theme.font-ui;
+                                font-size: Theme.font-size-small;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        issues-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.open-issues-clicked();
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    background: Theme.subtle;
+                    border-radius: Theme.radius-md;
+                    border-width: 1px;
+                    border-color: Theme.border-default;
+
+                    VerticalLayout {
+                        padding: Theme.space-3;
+                        spacing: Theme.space-1;
+                        alignment: center;
+
+                        AboutSlint {
+                            height: 76px;
+                        }
+
+                        Text {
+                            text: @tr("Made with Slint");
+                            color: Theme.text-primary;
+                            font-family: Theme.font-ui;
+                            font-size: Theme.font-size-body;
+                            font-weight: Theme.weight-bold;
+                            horizontal-alignment: center;
+                        }
+
+                        Text {
+                            text: @tr("Slint Royalty-Free License · Rust (cargo-deny verified)");
+                            color: Theme.text-muted;
+                            font-family: Theme.font-ui;
+                            font-size: Theme.font-size-small;
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.border-default;
+            }
+
+            Rectangle {
+                height: 60px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-4;
+                    padding-right: Theme.space-4;
+                    spacing: Theme.space-2;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: start;
+
+                        ButtonDefault {
+                            text: @tr("Third-Party Licenses");
+                            clicked => {
+                                root.open-licenses-clicked();
+                            }
+                        }
+
+                        ButtonDefault {
+                            text: @tr("Report Bug");
+                            clicked => {
+                                root.report-bug-clicked();
+                            }
+                        }
+                    }
+
+                    ButtonPrimary {
+                        text: @tr("Close");
+                        clicked => {
+                            root.close-clicked();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
