@@ -10,6 +10,7 @@ name = "CrabbyPart"
 path = "src/main.rs"
 
 [dependencies]
+pm-engine = { path = "../pm-engine" }
 slint.workspace = true
 
 [build-dependencies]

@@ -13,7 +13,7 @@
 Memasang `std::panic::set_hook` dan helper pembuatan laporan crash/bug **opt-in** yang diarahkan ke GitHub Issues `https://github.com/anggavb/crabby-part/issues/new` tanpa telemetri latar dan tanpa embedded token.
 
 ## Ruang Lingkup
-- [ ] Pasang `std::panic::set_hook` di startup `pm-gui` *(menunggu task `007` selesai — helper `install_panic_hook` sudah terpasang di `pm-runner` dan `pm-cli` dan menyimpan laporan crash tersanitasi ke `<data_dir>/crash-reports/`).*
+- [x] Pasang `std::panic::set_hook` di startup `pm-gui` *(terpasang via `pm_engine::install_panic_hook` di `pm-gui`, `pm-runner`, dan `pm-cli`, menyimpan laporan crash tersanitasi ke `<data_dir>/crash-reports/`).*
 - [x] Definisikan `IssueReport` berisi: versi CrabbyPart, versi/build Windows & arsitektur, jenis operasi & primitif aktif (bila ada), kode error, pesan panic/backtrace, dan ringkasan layout anonim.
 - [x] Buat formatter Markdown + builder URL `https://github.com/anggavb/crabby-part/issues/new?title=...&labels=...&body=...` dengan pemotongan aman di bawah batas panjang URL (mis. <= 6.000 karakter ter-encode) dan instruksi melampirkan `.zip` bila terpotong.
 - [x] Bungkus pembuka browser default (`ShellExecuteW` atau crate `open`).

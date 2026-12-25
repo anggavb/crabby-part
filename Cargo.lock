@@ -3421,6 +3421,7 @@ name = "pm-gui"
 version = "0.1.0"
 dependencies = [
  "embed-manifest",
+ "pm-engine",
  "slint",
  "slint-build",
  "winresource",
