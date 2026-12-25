@@ -1,0 +1,572 @@
+import { AlertBanner } from "components/alert_banner.slint";
+import { BadgePill } from "components/badge_pill.slint";
+import { ButtonDefault, ButtonPrimary } from "components/button.slint";
+import { NumberBox } from "components/number_box.slint";
+import { AlertVariant, Theme } from "theme.slint";
+
+export enum SettingsFeedback {
+    idle,
+    saved,
+    invalid-margin,
+    save-failed,
+}
+
+component OptionChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked;
+
+    min-height: 28px;
+    border-radius: Theme.radius-md;
+    border-width: 1px;
+    border-color: root.active ? Theme.lavender-action : Theme.border-strong;
+    background: root.active ? Theme.lavender-soft : (touch.has-hover ? Theme.subtle : Theme.card);
+    accessible-role: button;
+    accessible-label: root.label;
+
+    HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        alignment: center;
+
+        Text {
+            text: root.label;
+            color: root.active ? Theme.lavender-text : Theme.text-primary;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-size-small;
+            font-weight: root.active ? Theme.weight-bold : Theme.weight-semibold;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component ToggleSwitch inherits Rectangle {
+    in-out property <bool> checked: false;
+    in property <string> label;
+
+    width: 40px;
+    height: 22px;
+    border-radius: Theme.radius-pill;
+    background: root.checked ? Theme.mint-action : Theme.border-strong;
+    accessible-role: checkbox;
+    accessible-label: root.label;
+    accessible-checked: root.checked;
+
+    Rectangle {
+        width: 16px;
+        height: 16px;
+        x: root.checked ? 21px : 3px;
+        y: 3px;
+        border-radius: Theme.radius-pill;
+        background: Theme.card;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.checked = !root.checked;
+        }
+    }
+}
+
+export component SettingsDialog inherits Rectangle {
+    in-out property <int> language-index: 0;
+    in-out property <int> unit-mode-index: 0;
+    in-out property <int> alignment-index: 0;
+    in-out property <int> move-chunk-index: 2;
+    in-out property <int> merge-hash-index: 0;
+    in-out property <string> merge-margin-percent: "5";
+    in-out property <string> merge-margin-min-gib: "1";
+    in-out property <string> staging-dir-override: "";
+    in-out property <bool> verify-move-readback: true;
+    in-out property <bool> run-online-first: false;
+    in property <string> data-location: "./data/";
+    in property <SettingsFeedback> feedback: SettingsFeedback.idle;
+
+    callback save-clicked;
+    callback close-clicked;
+
+    background: #0F172A66;
+
+    TouchArea {
+        clicked => {
+            root.close-clicked();
+        }
+    }
+
+    Rectangle {
+        width: 580px;
+        height: min(parent.height - 40px, dialog-layout.preferred-height);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.card;
+        border-radius: Theme.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border-default;
+        clip: true;
+
+        TouchArea {}
+
+        dialog-layout := VerticalLayout {
+            Rectangle {
+                height: 52px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-5;
+                    padding-right: Theme.space-5;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: start;
+
+                        Text {
+                            text: @tr("CrabbyPart Settings");
+                            color: Theme.text-primary;
+                            font-family: Theme.font-ui;
+                            font-size: Theme.font-size-dialog-title;
+                            font-weight: Theme.weight-bold;
+                            vertical-alignment: center;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            BadgePill {
+                                text: @tr("F-10");
+                                bg-color: Theme.muted;
+                                fg-color: Theme.text-secondary;
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        Rectangle {
+                            width: 28px;
+                            height: 28px;
+                            border-radius: Theme.radius-sm;
+                            background: close-touch.has-hover ? Theme.muted : transparent;
+                            accessible-role: button;
+                            accessible-label: @tr("Close dialog");
+
+                            Text {
+                                text: "×";
+                                color: Theme.text-muted;
+                                font-family: Theme.font-ui;
+                                font-size: 18px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            close-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.close-clicked();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    y: parent.height - 1px;
+                    width: parent.width;
+                    height: 1px;
+                    background: Theme.border-default;
+                }
+            }
+
+            Flickable {
+                vertical-stretch: 1;
+                content-height: body-layout.preferred-height;
+
+                body-layout := VerticalLayout {
+                    padding: Theme.space-5;
+                    spacing: Theme.space-3;
+
+                    // Language
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: space-between;
+
+                        Text {
+                            text: @tr("Interface language");
+                            color: Theme.text-primary;
+                            font-size: Theme.font-size-body;
+                            font-weight: Theme.weight-semibold;
+                            vertical-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-1;
+
+                            OptionChip {
+                                label: @tr("Follow OS");
+                                active: root.language-index == 0;
+                                clicked => { root.language-index = 0; }
+                            }
+
+                            OptionChip {
+                                label: @tr("Indonesia");
+                                active: root.language-index == 1;
+                                clicked => { root.language-index = 1; }
+                            }
+
+                            OptionChip {
+                                label: @tr("English");
+                                active: root.language-index == 2;
+                                clicked => { root.language-index = 2; }
+                            }
+                        }
+                    }
+
+                    // Unit mode
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: space-between;
+
+                        Text {
+                            text: @tr("Capacity display units");
+                            color: Theme.text-primary;
+                            font-size: Theme.font-size-body;
+                            font-weight: Theme.weight-semibold;
+                            vertical-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-1;
+
+                            OptionChip {
+                                label: @tr("Binary (GiB / MiB)");
+                                active: root.unit-mode-index == 0;
+                                clicked => { root.unit-mode-index = 0; }
+                            }
+
+                            OptionChip {
+                                label: @tr("Decimal (GB / MB)");
+                                active: root.unit-mode-index == 1;
+                                clicked => { root.unit-mode-index = 1; }
+                            }
+                        }
+                    }
+
+                    // Alignment
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: space-between;
+
+                        Text {
+                            text: @tr("Default partition alignment");
+                            color: Theme.text-primary;
+                            font-size: Theme.font-size-body;
+                            font-weight: Theme.weight-semibold;
+                            vertical-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-1;
+
+                            OptionChip {
+                                label: "1 MiB";
+                                active: root.alignment-index == 0;
+                                clicked => { root.alignment-index = 0; }
+                            }
+
+                            OptionChip {
+                                label: "2 MiB";
+                                active: root.alignment-index == 1;
+                                clicked => { root.alignment-index = 1; }
+                            }
+
+                            OptionChip {
+                                label: "4 MiB";
+                                active: root.alignment-index == 2;
+                                clicked => { root.alignment-index = 2; }
+                            }
+                        }
+                    }
+
+                    // Move chunk size
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: space-between;
+
+                        Text {
+                            text: @tr("MoveRaw chunk size");
+                            color: Theme.text-primary;
+                            font-size: Theme.font-size-body;
+                            font-weight: Theme.weight-semibold;
+                            vertical-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-1;
+
+                            OptionChip {
+                                label: "4 MiB";
+                                active: root.move-chunk-index == 0;
+                                clicked => { root.move-chunk-index = 0; }
+                            }
+
+                            OptionChip {
+                                label: "8 MiB";
+                                active: root.move-chunk-index == 1;
+                                clicked => { root.move-chunk-index = 1; }
+                            }
+
+                            OptionChip {
+                                label: "16 MiB";
+                                active: root.move-chunk-index == 2;
+                                clicked => { root.move-chunk-index = 2; }
+                            }
+
+                            OptionChip {
+                                label: "32 MiB";
+                                active: root.move-chunk-index == 3;
+                                clicked => { root.move-chunk-index = 3; }
+                            }
+                        }
+                    }
+
+                    // Merge hash mode
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: space-between;
+
+                        Text {
+                            text: @tr("Merge verification hash mode");
+                            color: Theme.text-primary;
+                            font-size: Theme.font-size-body;
+                            font-weight: Theme.weight-semibold;
+                            vertical-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-1;
+
+                            OptionChip {
+                                label: @tr("Full hash (BLAKE3)");
+                                active: root.merge-hash-index == 0;
+                                clicked => { root.merge-hash-index = 0; }
+                            }
+
+                            OptionChip {
+                                label: @tr("Sampled");
+                                active: root.merge-hash-index == 1;
+                                clicked => { root.merge-hash-index = 1; }
+                            }
+                        }
+                    }
+
+                    // Merge margin
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: space-between;
+
+                        Text {
+                            text: @tr("Merge safety margin");
+                            color: Theme.text-primary;
+                            font-size: Theme.font-size-body;
+                            font-weight: Theme.weight-semibold;
+                            vertical-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+
+                            NumberBox {
+                                width: 88px;
+                                value <=> root.merge-margin-percent;
+                                unit: "%";
+                                accessible-name: @tr("Merge safety margin percent");
+                            }
+
+                            Text {
+                                text: @tr("or");
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-size-small;
+                                vertical-alignment: center;
+                            }
+
+                            NumberBox {
+                                width: 96px;
+                                value <=> root.merge-margin-min-gib;
+                                unit: "GiB";
+                                accessible-name: @tr("Merge safety margin minimum");
+                            }
+                        }
+                    }
+
+                    // Staging override
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: space-between;
+
+                        Text {
+                            text: @tr("Pre-OS staging override");
+                            color: Theme.text-primary;
+                            font-size: Theme.font-size-body;
+                            font-weight: Theme.weight-semibold;
+                            vertical-alignment: center;
+                        }
+
+                        NumberBox {
+                            width: 240px;
+                            value <=> root.staging-dir-override;
+                            unit: "";
+                            accessible-name: @tr("Pre-OS staging directory override");
+                        }
+                    }
+
+                    Text {
+                        text: @tr("Leave staging override empty for automatic selection (FR-PRE-3).");
+                        color: Theme.text-muted;
+                        font-size: Theme.font-size-small;
+                        horizontal-alignment: right;
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.border-default;
+                    }
+
+                    // Verify read-back toggle
+                    HorizontalLayout {
+                        spacing: Theme.space-3;
+                        alignment: space-between;
+
+                        VerticalLayout {
+                            spacing: 2px;
+                            horizontal-stretch: 1;
+
+                            Text {
+                                text: @tr("Verify read-back during MoveRaw");
+                                color: Theme.text-primary;
+                                font-size: Theme.font-size-body;
+                                font-weight: Theme.weight-semibold;
+                            }
+
+                            Text {
+                                text: @tr("Compare each chunk hash immediately after writing.");
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-size-small;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            ToggleSwitch {
+                                checked <=> root.verify-move-readback;
+                                label: @tr("Verify read-back during MoveRaw");
+                            }
+                        }
+                    }
+
+                    // Run online first toggle
+                    HorizontalLayout {
+                        spacing: Theme.space-3;
+                        alignment: space-between;
+
+                        VerticalLayout {
+                            spacing: 2px;
+                            horizontal-stretch: 1;
+
+                            Text {
+                                text: @tr("Run online steps first");
+                                color: Theme.text-primary;
+                                font-size: Theme.font-size-body;
+                                font-weight: Theme.weight-semibold;
+                            }
+
+                            Text {
+                                text: @tr("Disabled by default to keep each plan in one consistent mode.");
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-size-small;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            ToggleSwitch {
+                                checked <=> root.run-online-first;
+                                label: @tr("Run online steps first");
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: @tr("Active data location: {}", root.data-location);
+                        color: Theme.text-muted;
+                        font-family: Theme.font-mono;
+                        font-size: Theme.font-size-mono;
+                    }
+
+                    if root.feedback == SettingsFeedback.saved: AlertBanner {
+                        variant: AlertVariant.success;
+                        title: @tr("Settings saved.");
+                        message: "";
+                    }
+
+                    if root.feedback == SettingsFeedback.invalid-margin: AlertBanner {
+                        variant: AlertVariant.danger;
+                        title: @tr("Invalid merge margin. Use 0–50% and 0–100 GiB.");
+                        message: "";
+                    }
+
+                    if root.feedback == SettingsFeedback.save-failed: AlertBanner {
+                        variant: AlertVariant.danger;
+                        title: @tr("Could not save settings to disk.");
+                        message: "";
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.border-default;
+            }
+
+            Rectangle {
+                height: 60px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-5;
+                    padding-right: Theme.space-5;
+                    spacing: Theme.space-2;
+                    alignment: end;
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        ButtonDefault {
+                            text: @tr("Cancel");
+                            clicked => { root.close-clicked(); }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        ButtonPrimary {
+                            text: @tr("Save Settings");
+                            clicked => { root.save-clicked(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

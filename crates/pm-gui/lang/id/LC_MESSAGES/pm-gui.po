@@ -6,6 +6,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language: id\n"
 
+msgid "§3.5"
+msgstr "§3.5"
+
+msgid "A crash report from the previous session was found."
+msgstr "Ditemukan laporan crash dari sesi sebelumnya."
+
+msgid "A friendly, relaxed Windows partition manager that stays strict about data safety."
+msgstr "Pengatur partisi Windows yang ramah, santai, dan tetap tegas soal keamanan data."
+
 msgid "About"
 msgstr "Tentang"
 
@@ -15,11 +24,23 @@ msgstr "Tentang CrabbyPart"
 msgid "Action blocked"
 msgstr "Tindakan diblokir"
 
-msgid "A friendly, relaxed Windows partition manager that stays strict about data safety."
-msgstr "Pengatur partisi Windows yang ramah, santai, dan tetap tegas soal keamanan data."
+msgid "Action failed. Please check permissions and try again."
+msgstr "Tindakan gagal. Silakan periksa izin akses lalu coba lagi."
+
+msgid "Active data location: {}"
+msgstr "Lokasi data aktif: {}"
+
+msgid "All"
+msgstr "Semua"
 
 msgid "All dependencies are verified compatible with closed-source freeware distribution."
 msgstr "Semua dependensi telah diverifikasi kompatibel untuk distribusi freeware closed-source."
+
+msgid "Auto-rotated logs · No user file contents"
+msgstr "Rotasi file otomatis · Tanpa isi file user"
+
+msgid "Binary (GiB / MiB)"
+msgstr "Biner (GiB / MiB)"
 
 msgid "BitLocker encryption must be disabled before resizing."
 msgstr "Enkripsi BitLocker wajib dinonaktifkan sebelum mengubah ukuran partisi."
@@ -27,8 +48,14 @@ msgstr "Enkripsi BitLocker wajib dinonaktifkan sebelum mengubah ukuran partisi."
 msgid "blake3 (hash verification)"
 msgstr "blake3 (verifikasi hash)"
 
+msgid "bug"
+msgstr "bug"
+
 msgid "Cancel"
 msgstr "Batal"
+
+msgid "Capacity display units"
+msgstr "Satuan tampilan kapasitas"
 
 msgid "cargo-deny ✓"
 msgstr "cargo-deny ✓"
@@ -42,17 +69,38 @@ msgstr "Tutup"
 msgid "Close dialog"
 msgstr "Tutup dialog"
 
+msgid "Cluster / Sector / BitLocker"
+msgstr "Cluster / Sektor / BitLocker"
+
+msgid "Cluster analysis has not run yet (available in milestone M3)."
+msgstr "Analisis cluster belum dijalankan (tersedia pada milestone M3)."
+
+msgid "Compare each chunk hash immediately after writing."
+msgstr "Cocokkan hash setiap potongan segera setelah ditulis."
+
 msgid "Continue"
 msgstr "Lanjutkan"
+
+msgid "Copy"
+msgstr "Salin"
 
 msgid "Copy License List"
 msgstr "Salin Daftar Lisensi"
 
+msgid "Copy Markdown"
+msgstr "Salin Markdown"
+
 msgid "Could not access the clipboard. Please try again."
 msgstr "Clipboard tidak bisa diakses. Silakan coba lagi."
 
+msgid "Could not complete that action. Please try again."
+msgstr "Tindakan tidak bisa diselesaikan. Silakan coba lagi."
+
 msgid "Could not open your default browser."
 msgstr "Browser default tidak bisa dibuka."
+
+msgid "Could not save settings to disk."
+msgstr "Pengaturan tidak bisa disimpan ke disk."
 
 msgid "CrabbyPart"
 msgstr "CrabbyPart"
@@ -60,14 +108,65 @@ msgstr "CrabbyPart"
 msgid "CrabbyPart — Windows Partition Manager"
 msgstr "CrabbyPart — Pengatur Partisi Windows"
 
+msgid "CrabbyPart Settings"
+msgstr "Pengaturan CrabbyPart"
+
+msgid "crash"
+msgstr "crash"
+
+msgid "Data: {}"
+msgstr "Data: {}"
+
+msgid "Decimal (GB / MB)"
+msgstr "Desimal (GB / MB)"
+
+msgid "Default partition alignment"
+msgstr "Alignment partisi default"
+
+msgid "Diagnostics archive exported."
+msgstr "Arsip diagnosis berhasil diekspor."
+
+msgid "Disabled by default to keep each plan in one consistent mode."
+msgstr "Default nonaktif demi konsistensi satu mode rencana."
+
 msgid "Disk discovery, visual partition map, and operation planner arrive in milestones M1–M2."
 msgstr "Deteksi disk, peta partisi visual, dan perencana operasi hadir pada milestone M1–M2."
 
 msgid "EN"
 msgstr "EN"
 
+msgid "English"
+msgstr "English"
+
 msgid "Error"
 msgstr "Gagal"
+
+msgid "Export .zip"
+msgstr "Ekspor .zip"
+
+msgid "Export Diagnostics (.zip)"
+msgstr "Ekspor Diagnosis (.zip)"
+
+msgid "Extend Partition…"
+msgstr "Extend Partisi…"
+
+msgid "F-10"
+msgstr "F-10"
+
+msgid "F-11"
+msgstr "F-11"
+
+msgid "F-12"
+msgstr "F-12"
+
+msgid "File / NTFS Metadata"
+msgstr "File / Metadata NTFS"
+
+msgid "Follow OS"
+msgstr "Ikuti OS"
+
+msgid "Full hash (BLAKE3)"
+msgstr "Hash penuh (BLAKE3)"
 
 msgid "GitHub Repository ↗"
 msgstr "Repositori GitHub ↗"
@@ -81,17 +180,59 @@ msgstr "Perhatian"
 msgid "ID"
 msgstr "ID"
 
+msgid "Indonesia"
+msgstr "Indonesia"
+
+msgid "Info"
+msgstr "Info"
+
+msgid "Interface language"
+msgstr "Bahasa antarmuka"
+
+msgid "Invalid merge margin. Use 0–50% and 0–100 GiB."
+msgstr "Margin merge tidak valid. Gunakan 0–50% dan 0–100 GiB."
+
+msgid "LCN Position"
+msgstr "Posisi LCN"
+
+msgid "Leave staging override empty for automatic selection (FR-PRE-3)."
+msgstr "Biarkan kosong untuk pemilihan otomatis (FR-PRE-3)."
+
 msgid "License list copied to clipboard."
 msgstr "Daftar lisensi sudah disalin ke clipboard."
 
 msgid "Licenses"
 msgstr "Lisensi"
 
+msgid "Logs"
+msgstr "Log"
+
+msgid "Logs copied to clipboard."
+msgstr "Log sudah disalin ke clipboard."
+
 msgid "Made with Slint"
 msgstr "Made with Slint"
 
+msgid "Markdown copied to clipboard."
+msgstr "Markdown sudah disalin ke clipboard."
+
 msgid "Mascot Expressions"
 msgstr "Ekspresi Maskot"
+
+msgid "Merge safety margin"
+msgstr "Margin keamanan ruang merge"
+
+msgid "Merge safety margin minimum"
+msgstr "Margin keamanan merge minimum"
+
+msgid "Merge safety margin percent"
+msgstr "Persen margin keamanan merge"
+
+msgid "Merge verification hash mode"
+msgstr "Mode hash verifikasi merge"
+
+msgid "Merge with another item…"
+msgstr "Merge dengan item lain…"
 
 msgid "MIT"
 msgstr "MIT"
@@ -99,14 +240,56 @@ msgstr "MIT"
 msgid "MIT OR Apache-2.0"
 msgstr "MIT OR Apache-2.0"
 
+msgid "Move / Resize (Disabled)"
+msgstr "Move / Resize (Nonaktif)"
+
+msgid "Move / Resize…"
+msgstr "Move / Resize…"
+
+msgid "MoveRaw chunk size"
+msgstr "Ukuran potongan MoveRaw"
+
 msgid "Moving a Recovery partition requires Pre-OS mode."
 msgstr "Menggeser partisi Recovery memerlukan mode Pre-OS."
+
+msgid "No data is sent automatically and no GitHub token is embedded. The report opens in your browser for review first."
+msgstr "Tidak ada data dikirim otomatis dan tidak ada token GitHub di dalam aplikasi. Laporan dibuka di browser untuk kamu tinjau dulu."
+
+msgid "No log entries match the selected filter."
+msgstr "Tidak ada entri log yang sesuai dengan filter."
+
+msgid "NTFS Health & Dirty Bit"
+msgstr "Kondisi NTFS & Dirty Bit"
+
+msgid "Offset (Sector / Byte)"
+msgstr "Offset (Sektor / Byte)"
+
+msgid "Open Logs Folder"
+msgstr "Buka Folder Log"
+
+msgid "or"
+msgstr "atau"
+
+msgid "Partition Details & Blocker Files"
+msgstr "Detail & File Penghambat Partisi"
+
+msgid "Partition GUID (GPT)"
+msgstr "Partition GUID (GPT)"
 
 msgid "Portable"
 msgstr "Portable"
 
 msgid "Portable · No background services"
 msgstr "Portable · Tanpa layanan latar belakang"
+
+msgid "Pre-OS staging directory override"
+msgstr "Override folder staging Pre-OS"
+
+msgid "Pre-OS staging override"
+msgstr "Lokasi staging / journal Pre-OS"
+
+msgid "Privacy protected"
+msgstr "Privasi terjaga"
 
 msgid "Ready"
 msgstr "Siap"
@@ -120,14 +303,56 @@ msgstr "Laporkan Bug"
 msgid "Report Bug / Issues ↗"
 msgstr "Laporkan Bug / Issues ↗"
 
+msgid "Report Crash / Bug (GitHub Issues)"
+msgstr "Laporkan Crash / Bug (GitHub Issues)"
+
+msgid "Report on GitHub Issues ↗"
+msgstr "Laporkan di GitHub Issues ↗"
+
+msgid "Report type:"
+msgstr "Jenis laporan:"
+
 msgid "Required attribution: \"Made with Slint\" is displayed in the About CrabbyPart dialog."
 msgstr "Atribusi wajib: \"Made with Slint\" ditampilkan di dialog Tentang CrabbyPart."
+
+msgid "Rescan Clusters"
+msgstr "Pindai Ulang Cluster"
 
 msgid "Royalty-Free (Attribution)"
 msgstr "Royalty-Free (Atribusi)"
 
+msgid "Run online steps first"
+msgstr "Jalankan bagian online terlebih dulu"
+
+msgid "Sampled"
+msgstr "Sampling"
+
+msgid "Sanitized Markdown preview (no user filenames or private paths)"
+msgstr "Pratinjau markdown tersanitasi (tanpa nama file / path pribadi)"
+
+msgid "Save Settings"
+msgstr "Simpan Pengaturan"
+
 msgid "serde / thiserror / tracing"
 msgstr "serde / thiserror / tracing"
+
+msgid "Session Logs & Diagnostics"
+msgstr "Log Sesi & Ekspor Diagnosis"
+
+msgid "Settings"
+msgstr "Pengaturan"
+
+msgid "Settings saved."
+msgstr "Pengaturan berhasil disimpan."
+
+msgid "Shrink / Extend / Merge (Disabled)"
+msgstr "Shrink / Extend / Merge (Nonaktif)"
+
+msgid "Shrink Blocker Files (Cluster Analysis)"
+msgstr "File Penghambat Shrink (Analisis Cluster)"
+
+msgid "Shrink Partition…"
+msgstr "Shrink Partisi…"
 
 msgid "slint (GUI framework)"
 msgstr "slint (GUI framework)"
@@ -135,17 +360,35 @@ msgstr "slint (GUI framework)"
 msgid "Slint Royalty-Free License · Rust (cargo-deny verified)"
 msgstr "Slint Royalty-Free License · Rust (cargo-deny verified)"
 
+msgid "Status"
+msgstr "Status"
+
+msgid "Target: github.com/anggavb/crabby-part/issues/new (pre-filled URL)"
+msgstr "Tujuan: github.com/anggavb/crabby-part/issues/new (pre-filled URL)"
+
 msgid "Third-Party Licenses"
 msgstr "Lisensi Pihak Ketiga"
 
+msgid "Unit preview: {}"
+msgstr "Pratinjau satuan: {}"
+
 msgid "Validation passed and no conflicts were found."
 msgstr "Validasi lulus dan tidak ditemukan konflik."
+
+msgid "Verify read-back during MoveRaw"
+msgstr "Verifikasi baca-ulang saat MoveRaw"
 
 msgid "Version {}"
 msgstr "Versi {}"
 
 msgid "Version {} Portable · Build {} · Windows 10/11 (x64)"
 msgstr "Versi {} Portable · Build {} · Windows 10/11 (x64)"
+
+msgid "View Details & Blocker Files"
+msgstr "Lihat Detail & File Penghambat"
+
+msgid "View Details ({})"
+msgstr "Lihat Detail ({})"
 
 msgid "Warning"
 msgstr "Hati-hati"
@@ -161,3 +404,6 @@ msgstr "wmi (Storage Management WMI)"
 
 msgid "Working"
 msgstr "Bekerja"
+
+msgid "You can review the sanitized details below before choosing whether to report it."
+msgstr "Kamu bisa meninjau detail tersanitasi di bawah sebelum memutuskan untuk melaporkannya."

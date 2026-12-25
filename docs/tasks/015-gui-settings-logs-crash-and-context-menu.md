@@ -14,11 +14,11 @@
 Menghubungkan seluruh menu pendukung dan menu konteks klik-kanan ke backend `AppSettings`, `tracing`/ring buffer, `Sanitizer`, dan `IssueReport`.
 
 ## Ruang Lingkup
-- [ ] **Dialog Pengaturan** (`#767`, `F-10`): bahasa (ID/EN/OS — langsung reload jika memungkinkan), satuan biner/desimal, alignment, chunk move, verifikasi baca-ulang, mode hash merge, margin ruang merge, lokasi staging override, toggle *jalankan bagian online dulu*. Simpan ke `AppSettings`.
-- [ ] **Dialog Log & Diagnosis** (`#824`, `F-11`): filter level (`ALL`/`INFO`/`WARN`/`ERROR`), salin log, buka folder log, dan tombol `Ekspor Diagnosis (.zip)`.
-- [ ] **Dialog Crash / Bug Report** (`#858`, `F-12`): pratinjau laporan tersanitasi, tombol `Ekspor .zip Diagnostik`, `Salin Markdown`, dan `Laporkan di GitHub Issues` (buka URL pre-filled). Tawarkan otomatis bila ada crash report baru dari sesi sebelumnya.
-- [ ] **Menu Konteks Klik-Kanan** pada Peta Disk & Tabel Partisi (`#1029` NTFS aktif, `#1046` terblokir).
-- [ ] **Dialog Detail & File Penghambat** (`#967`, `§3.5`): offset/LBA, Partition GUID, cluster/sektor/`ConversionStatus`, dirty bit/flag; slot tabel file penghambat siap diisi data analisis cluster di task `026`.
+- [x] **Dialog Pengaturan** (`#767`, `F-10`): bahasa (ID/EN/OS — langsung reload jika memungkinkan), satuan biner/desimal, alignment, chunk move, verifikasi baca-ulang, mode hash merge, margin ruang merge, lokasi staging override, toggle *jalankan bagian online dulu*. Simpan ke `AppSettings`.
+- [x] **Dialog Log & Diagnosis** (`#824`, `F-11`): filter level (`ALL`/`INFO`/`WARN`/`ERROR`), salin log, buka folder log, dan tombol `Ekspor Diagnosis (.zip)`.
+- [x] **Dialog Crash / Bug Report** (`#858`, `F-12`): pratinjau laporan tersanitasi, tombol `Ekspor .zip Diagnostik`, `Salin Markdown`, dan `Laporkan di GitHub Issues` (buka URL pre-filled). Tawarkan otomatis bila ada crash report baru dari sesi sebelumnya.
+- [ ] **Menu Konteks Klik-Kanan** pada Peta Disk & Tabel Partisi (`#1029` NTFS aktif, `#1046` terblokir) *(komponen standalone `PartitionContextMenu` sudah dibuat; tinggal dipasang ke Peta Disk & Tabel Partisi setelah task `014` selesai).*
+- [x] **Dialog Detail & File Penghambat** (`#967`, `§3.5`): offset/LBA, Partition GUID, cluster/sektor/`ConversionStatus`, dirty bit/flag; slot tabel file penghambat siap diisi data analisis cluster di task `026`.
 
 ## Di Luar Lingkup
 - Perhitungan real `FSCTL_GET_VOLUME_BITMAP` (diisi di task `026`).

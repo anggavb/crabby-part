@@ -3567,6 +3567,7 @@ dependencies = [
  "embed-manifest",
  "open",
  "pm-engine",
+ "serde_json",
  "slint",
  "slint-build",
  "sys-locale",

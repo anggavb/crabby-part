@@ -1,0 +1,154 @@
+import { Theme } from "../theme.slint";
+
+component MenuItem inherits Rectangle {
+    in property <string> label;
+    in property <string> badge;
+    in property <bool> enabled: true;
+    callback clicked;
+
+    height: 32px;
+    border-radius: Theme.radius-sm;
+    background: root.enabled && touch.has-hover ? Theme.lavender-soft : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+
+    HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        spacing: Theme.space-2;
+        alignment: space-between;
+
+        Text {
+            text: root.label;
+            color: root.enabled ? Theme.text-primary : Theme.text-muted;
+            font-size: Theme.font-size-body;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        if root.badge != "": Text {
+            text: root.badge;
+            color: root.enabled ? Theme.lavender-text : Theme.text-muted;
+            font-family: Theme.font-mono;
+            font-size: Theme.font-size-small;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// Reusable right-click popup matching FigCraft #1029 (active NTFS) and #1046 (blocked).
+export component PartitionContextMenu inherits Rectangle {
+    in property <string> header;
+    in property <bool> blocked: false;
+    in property <bool> can-shrink: true;
+    in property <bool> can-extend: true;
+    in property <bool> can-merge: true;
+    in property <bool> can-move: true;
+    in property <string> extend-hint;
+    in property <string> blocker-hint;
+
+    callback shrink-clicked;
+    callback extend-clicked;
+    callback merge-clicked;
+    callback move-resize-clicked;
+    callback detail-clicked;
+
+    width: 280px;
+    background: Theme.card;
+    border-radius: Theme.radius-lg;
+    border-width: 1px;
+    border-color: Theme.border-strong;
+    clip: true;
+
+    VerticalLayout {
+        padding: 6px;
+        spacing: 2px;
+
+        Rectangle {
+            height: 28px;
+
+            HorizontalLayout {
+                padding-left: Theme.space-2;
+                padding-right: Theme.space-2;
+
+                Text {
+                    text: root.header;
+                    color: root.blocked ? Theme.danger : Theme.text-primary;
+                    font-size: Theme.font-size-badge;
+                    font-weight: Theme.weight-bold;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Theme.border-default;
+        }
+
+        if !root.blocked: VerticalLayout {
+            spacing: 2px;
+
+            MenuItem {
+                label: @tr("Shrink Partition…");
+                badge: "NTFS";
+                enabled: root.can-shrink;
+                clicked => { root.shrink-clicked(); }
+            }
+
+            MenuItem {
+                label: @tr("Extend Partition…");
+                badge: root.extend-hint;
+                enabled: root.can-extend;
+                clicked => { root.extend-clicked(); }
+            }
+
+            MenuItem {
+                label: @tr("Merge with another item…");
+                enabled: root.can-merge;
+                clicked => { root.merge-clicked(); }
+            }
+
+            MenuItem {
+                label: @tr("Move / Resize…");
+                enabled: root.can-move;
+                clicked => { root.move-resize-clicked(); }
+            }
+        }
+
+        if root.blocked: VerticalLayout {
+            spacing: 2px;
+
+            MenuItem {
+                label: @tr("Shrink / Extend / Merge (Disabled)");
+                enabled: false;
+            }
+
+            MenuItem {
+                label: @tr("Move / Resize (Disabled)");
+                enabled: false;
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Theme.border-default;
+        }
+
+        MenuItem {
+            label: root.blocked && root.blocker-hint != ""
+                ? @tr("View Details ({})", root.blocker-hint)
+                : @tr("View Details & Blocker Files");
+            clicked => { root.detail-clicked(); }
+        }
+    }
+}

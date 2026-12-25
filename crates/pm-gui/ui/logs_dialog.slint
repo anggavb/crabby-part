@@ -1,0 +1,296 @@
+import { AlertBanner } from "components/alert_banner.slint";
+import { BadgePill } from "components/badge_pill.slint";
+import { ButtonDefault, ButtonPrimary } from "components/button.slint";
+import { AlertVariant, Theme } from "theme.slint";
+
+export enum LogsFeedback {
+    idle,
+    copied,
+    exported,
+    failed,
+}
+
+component FilterChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked;
+
+    min-height: 24px;
+    border-radius: Theme.radius-pill;
+    border-width: 1px;
+    border-color: root.active ? Theme.lavender-action : Theme.border-default;
+    background: root.active ? Theme.lavender-soft : (touch.has-hover ? Theme.subtle : Theme.card);
+    accessible-role: button;
+    accessible-label: root.label;
+
+    HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        alignment: center;
+
+        Text {
+            text: root.label;
+            color: root.active ? Theme.lavender-text : Theme.text-secondary;
+            font-size: Theme.font-size-badge;
+            font-weight: Theme.weight-semibold;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component LogsDialog inherits Rectangle {
+    in-out property <int> filter-index: 0;
+    in property <string> log-text;
+    in property <LogsFeedback> feedback: LogsFeedback.idle;
+    in property <string> export-path;
+
+    callback filter-changed(int);
+    callback open-folder-clicked;
+    callback copy-clicked;
+    callback export-clicked;
+    callback close-clicked;
+
+    background: #0F172A66;
+
+    TouchArea {
+        clicked => { root.close-clicked(); }
+    }
+
+    Rectangle {
+        width: 600px;
+        height: min(parent.height - 40px, 520px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.card;
+        border-radius: Theme.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border-default;
+        clip: true;
+
+        TouchArea {}
+
+        VerticalLayout {
+            Rectangle {
+                height: 52px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-5;
+                    padding-right: Theme.space-5;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: start;
+
+                        Text {
+                            text: @tr("Session Logs & Diagnostics");
+                            color: Theme.text-primary;
+                            font-size: Theme.font-size-dialog-title;
+                            font-weight: Theme.weight-bold;
+                            vertical-alignment: center;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            BadgePill {
+                                text: @tr("F-11");
+                                bg-color: Theme.muted;
+                                fg-color: Theme.text-secondary;
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        Rectangle {
+                            width: 28px;
+                            height: 28px;
+                            border-radius: Theme.radius-sm;
+                            background: close-touch.has-hover ? Theme.muted : transparent;
+                            accessible-role: button;
+                            accessible-label: @tr("Close dialog");
+
+                            Text {
+                                text: "×";
+                                color: Theme.text-muted;
+                                font-size: 18px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            close-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.close-clicked(); }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    y: parent.height - 1px;
+                    width: parent.width;
+                    height: 1px;
+                    background: Theme.border-default;
+                }
+            }
+
+            VerticalLayout {
+                padding: Theme.space-5;
+                spacing: Theme.space-3;
+                vertical-stretch: 1;
+
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-1;
+
+                        FilterChip {
+                            label: @tr("All");
+                            active: root.filter-index == 0;
+                            clicked => { root.filter-changed(0); }
+                        }
+
+                        FilterChip {
+                            label: @tr("Info");
+                            active: root.filter-index == 1;
+                            clicked => { root.filter-changed(1); }
+                        }
+
+                        FilterChip {
+                            label: @tr("Warning");
+                            active: root.filter-index == 2;
+                            clicked => { root.filter-changed(2); }
+                        }
+
+                        FilterChip {
+                            label: @tr("Error");
+                            active: root.filter-index == 3;
+                            clicked => { root.filter-changed(3); }
+                        }
+                    }
+
+                    Text {
+                        text: @tr("Auto-rotated logs · No user file contents");
+                        color: Theme.text-muted;
+                        font-size: Theme.font-size-small;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    background: Theme.subtle;
+                    border-radius: Theme.radius-md;
+                    border-width: 1px;
+                    border-color: Theme.border-default;
+                    vertical-stretch: 1;
+                    clip: true;
+
+                    Flickable {
+                        content-height: max(self.height, viewer.preferred-height + 24px);
+
+                        viewer := Text {
+                            x: Theme.space-3;
+                            y: Theme.space-3;
+                            width: parent.width - Theme.space-6;
+                            text: root.log-text == "" ? @tr("No log entries match the selected filter.") : root.log-text;
+                            color: root.log-text == "" ? Theme.text-muted : Theme.text-primary;
+                            font-family: Theme.font-mono;
+                            font-size: Theme.font-size-mono;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                if root.feedback == LogsFeedback.copied: AlertBanner {
+                    variant: AlertVariant.success;
+                    title: @tr("Logs copied to clipboard.");
+                    message: "";
+                }
+
+                if root.feedback == LogsFeedback.exported: AlertBanner {
+                    variant: AlertVariant.success;
+                    title: @tr("Diagnostics archive exported.");
+                    message: root.export-path;
+                }
+
+                if root.feedback == LogsFeedback.failed: AlertBanner {
+                    variant: AlertVariant.danger;
+                    title: @tr("Action failed. Please check permissions and try again.");
+                    message: "";
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.border-default;
+            }
+
+            Rectangle {
+                height: 60px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-4;
+                    padding-right: Theme.space-4;
+                    spacing: Theme.space-2;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            ButtonDefault {
+                                text: @tr("Open Logs Folder");
+                                clicked => { root.open-folder-clicked(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            ButtonDefault {
+                                text: @tr("Copy");
+                                clicked => { root.copy-clicked(); }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            ButtonPrimary {
+                                text: @tr("Export Diagnostics (.zip)");
+                                accent-color: Theme.mint-action;
+                                clicked => { root.export-clicked(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            ButtonDefault {
+                                text: @tr("Close");
+                                clicked => { root.close-clicked(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

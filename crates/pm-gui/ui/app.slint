@@ -2,15 +2,33 @@ import { AboutDialog } from "about_dialog.slint";
 import { AlertBanner } from "components/alert_banner.slint";
 import { BadgePill } from "components/badge_pill.slint";
 import { ButtonDefault, ButtonPrimary } from "components/button.slint";
+import { CrashFeedback, CrashReportDialog } from "crash_report_dialog.slint";
 import { CopyStatus, LicensesDialog } from "licenses_dialog.slint";
+import { LogsDialog, LogsFeedback } from "logs_dialog.slint";
+import { BlockerFileRow, PartitionDetailData, PartitionDetailDialog } from "partition_detail_dialog.slint";
+import { SettingsDialog, SettingsFeedback } from "settings_dialog.slint";
 import { AlertVariant, DiskBlockTone, Theme } from "theme.slint";
 
-export { Theme, AlertVariant, DiskBlockTone, CopyStatus }
+export {
+    Theme,
+    AlertVariant,
+    DiskBlockTone,
+    CopyStatus,
+    SettingsFeedback,
+    LogsFeedback,
+    CrashFeedback,
+    BlockerFileRow,
+    PartitionDetailData,
+}
 
 export enum ActiveDialog {
     none,
     about,
     licenses,
+    settings,
+    logs,
+    crash-report,
+    partition-detail,
 }
 
 component MascotChip inherits Rectangle {
@@ -51,10 +69,10 @@ export component MainWindow inherits Window {
     title: @tr("CrabbyPart — Windows Partition Manager");
     icon: Theme.mascot-ready;
     background: Theme.canvas;
-    preferred-width: 900px;
-    preferred-height: 660px;
-    min-width: 680px;
-    min-height: 520px;
+    preferred-width: 980px;
+    preferred-height: 680px;
+    min-width: 760px;
+    min-height: 540px;
     default-font-family: Theme.font-ui;
     default-font-size: Theme.font-size-body;
 
@@ -64,17 +82,65 @@ export component MainWindow inherits Window {
     in-out property <bool> open-url-failed: false;
     in property <string> app-version;
     in property <string> build-date;
+    in property <string> data-location: "./data/";
+    in property <string> unit-sample-label: "256.0 GiB";
+
+    // Settings dialog state
+    in-out property <int> settings-language-index: 0;
+    in-out property <int> settings-unit-mode-index: 0;
+    in-out property <int> settings-alignment-index: 0;
+    in-out property <int> settings-move-chunk-index: 2;
+    in-out property <int> settings-merge-hash-index: 0;
+    in-out property <string> settings-merge-margin-percent: "5";
+    in-out property <string> settings-merge-margin-min-gib: "1";
+    in-out property <string> settings-staging-dir-override: "";
+    in-out property <bool> settings-verify-move-readback: true;
+    in-out property <bool> settings-run-online-first: false;
+    in-out property <SettingsFeedback> settings-feedback: SettingsFeedback.idle;
+
+    // Logs dialog state
+    in-out property <int> logs-filter-index: 0;
+    in-out property <string> logs-text: "";
+    in-out property <LogsFeedback> logs-feedback: LogsFeedback.idle;
+    in-out property <string> logs-export-path: "";
+
+    // Crash / bug report dialog state
+    in-out property <bool> crash-is-crash: false;
+    in-out property <bool> crash-from-previous-session: false;
+    in-out property <string> crash-markdown-preview: "";
+    in-out property <CrashFeedback> crash-feedback: CrashFeedback.idle;
+    in-out property <string> crash-export-path: "";
+
+    // Partition detail dialog state (populated by DiskMap/Table task 014 + cluster analysis 026)
+    in-out property <PartitionDetailData> detail-data;
+    in-out property <[BlockerFileRow]> detail-blocker-files: [];
 
     callback select-language(string);
     callback open-repo();
     callback open-issues();
-    callback report-bug();
+    callback open-settings();
+    callback save-settings();
+    callback open-logs();
+    callback logs-filter-changed(int);
+    callback open-logs-folder();
+    callback copy-logs();
+    callback export-diagnostics();
+    callback open-bug-report();
+    callback crash-kind-changed(bool);
+    callback crash-export-zip();
+    callback crash-copy-markdown();
+    callback crash-submit-github();
+    callback crash-dismissed();
     callback copy-licenses();
 
     FocusScope {
         key-pressed(event) => {
             if event.text == Key.Escape && root.active-dialog != ActiveDialog.none {
-                root.active-dialog = ActiveDialog.none;
+                if root.active-dialog == ActiveDialog.crash-report {
+                    root.crash-dismissed();
+                } else {
+                    root.active-dialog = ActiveDialog.none;
+                }
                 return accept;
             }
             return reject;
@@ -96,12 +162,15 @@ export component MainWindow inherits Window {
                         spacing: Theme.space-2;
                         alignment: start;
 
-                        Image {
-                            source: Theme.mascot-ready;
-                            width: 32px;
-                            height: 32px;
-                            y: (parent.height - self.height) / 2;
-                            image-fit: contain;
+                        VerticalLayout {
+                            alignment: center;
+
+                            Image {
+                                source: Theme.mascot-ready;
+                                width: 32px;
+                                height: 32px;
+                                image-fit: contain;
+                            }
                         }
 
                         Text {
@@ -129,51 +198,70 @@ export component MainWindow inherits Window {
                         spacing: Theme.space-2;
                         alignment: end;
 
-                        // Temporary ID / EN switcher (moves to Settings dialog in later task)
-                        Rectangle {
-                            height: 34px;
-                            y: (parent.height - self.height) / 2;
-                            background: Theme.muted;
-                            border-radius: Theme.radius-md;
-                            border-width: 1px;
-                            border-color: Theme.border-default;
+                        // Temporary ID / EN switcher (also available in Settings dialog)
+                        VerticalLayout {
+                            alignment: center;
 
-                            HorizontalLayout {
-                                padding: 2px;
-                                spacing: 2px;
+                            Rectangle {
+                                height: 34px;
+                                background: Theme.muted;
+                                border-radius: Theme.radius-md;
+                                border-width: 1px;
+                                border-color: Theme.border-default;
 
-                                if root.current-language == "id": ButtonPrimary {
-                                    text: @tr("ID");
-                                    accent-color: Theme.lavender-action;
-                                    min-height: 28px;
-                                    clicked => {
-                                        root.select-language("id");
+                                HorizontalLayout {
+                                    padding: 2px;
+                                    spacing: 2px;
+
+                                    if root.current-language == "id": ButtonPrimary {
+                                        text: @tr("ID");
+                                        accent-color: Theme.lavender-action;
+                                        min-height: 28px;
+                                        clicked => { root.select-language("id"); }
+                                    }
+
+                                    if root.current-language != "id": ButtonDefault {
+                                        text: @tr("ID");
+                                        min-height: 28px;
+                                        clicked => { root.select-language("id"); }
+                                    }
+
+                                    if root.current-language == "en": ButtonPrimary {
+                                        text: @tr("EN");
+                                        accent-color: Theme.lavender-action;
+                                        min-height: 28px;
+                                        clicked => { root.select-language("en"); }
+                                    }
+
+                                    if root.current-language != "en": ButtonDefault {
+                                        text: @tr("EN");
+                                        min-height: 28px;
+                                        clicked => { root.select-language("en"); }
                                     }
                                 }
+                            }
+                        }
 
-                                if root.current-language != "id": ButtonDefault {
-                                    text: @tr("ID");
-                                    min-height: 28px;
-                                    clicked => {
-                                        root.select-language("id");
-                                    }
+                        VerticalLayout {
+                            alignment: center;
+
+                            ButtonDefault {
+                                text: @tr("Settings");
+                                clicked => {
+                                    root.settings-feedback = SettingsFeedback.idle;
+                                    root.open-settings();
                                 }
+                            }
+                        }
 
-                                if root.current-language == "en": ButtonPrimary {
-                                    text: @tr("EN");
-                                    accent-color: Theme.lavender-action;
-                                    min-height: 28px;
-                                    clicked => {
-                                        root.select-language("en");
-                                    }
-                                }
+                        VerticalLayout {
+                            alignment: center;
 
-                                if root.current-language != "en": ButtonDefault {
-                                    text: @tr("EN");
-                                    min-height: 28px;
-                                    clicked => {
-                                        root.select-language("en");
-                                    }
+                            ButtonDefault {
+                                text: @tr("Logs");
+                                clicked => {
+                                    root.logs-feedback = LogsFeedback.idle;
+                                    root.open-logs();
                                 }
                             }
                         }
@@ -185,7 +273,8 @@ export component MainWindow inherits Window {
                                 text: @tr("Report Bug");
                                 clicked => {
                                     root.open-url-failed = false;
-                                    root.report-bug();
+                                    root.crash-feedback = CrashFeedback.idle;
+                                    root.open-bug-report();
                                 }
                             }
                         }
@@ -264,6 +353,24 @@ export component MainWindow inherits Window {
                             font-size: Theme.font-size-body;
                             horizontal-alignment: center;
                             wrap: word-wrap;
+                        }
+
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: Theme.space-2;
+
+                            BadgePill {
+                                text: @tr("Data: {}", root.data-location);
+                                bg-color: Theme.subtle;
+                                fg-color: Theme.text-secondary;
+                                ring-color: Theme.border-default;
+                            }
+
+                            BadgePill {
+                                text: @tr("Unit preview: {}", root.unit-sample-label);
+                                bg-color: Theme.mint-soft;
+                                fg-color: Theme.mint-action;
+                            }
                         }
 
                         Text {
@@ -367,33 +474,80 @@ export component MainWindow inherits Window {
         height: parent.height;
         app-version: root.app-version;
         build-date: root.build-date;
-        open-repo-clicked => {
-            root.open-repo();
-        }
-        open-issues-clicked => {
-            root.open-issues();
-        }
+        open-repo-clicked => { root.open-repo(); }
+        open-issues-clicked => { root.open-issues(); }
         open-licenses-clicked => {
             root.license-copy-status = CopyStatus.idle;
             root.active-dialog = ActiveDialog.licenses;
         }
         report-bug-clicked => {
-            root.report-bug();
+            root.crash-feedback = CrashFeedback.idle;
+            root.open-bug-report();
         }
-        close-clicked => {
-            root.active-dialog = ActiveDialog.none;
-        }
+        close-clicked => { root.active-dialog = ActiveDialog.none; }
     }
 
     if root.active-dialog == ActiveDialog.licenses: LicensesDialog {
         width: parent.width;
         height: parent.height;
         copy-status: root.license-copy-status;
-        copy-clicked => {
-            root.copy-licenses();
-        }
-        close-clicked => {
-            root.active-dialog = ActiveDialog.none;
-        }
+        copy-clicked => { root.copy-licenses(); }
+        close-clicked => { root.active-dialog = ActiveDialog.none; }
+    }
+
+    if root.active-dialog == ActiveDialog.settings: SettingsDialog {
+        width: parent.width;
+        height: parent.height;
+        language-index <=> root.settings-language-index;
+        unit-mode-index <=> root.settings-unit-mode-index;
+        alignment-index <=> root.settings-alignment-index;
+        move-chunk-index <=> root.settings-move-chunk-index;
+        merge-hash-index <=> root.settings-merge-hash-index;
+        merge-margin-percent <=> root.settings-merge-margin-percent;
+        merge-margin-min-gib <=> root.settings-merge-margin-min-gib;
+        staging-dir-override <=> root.settings-staging-dir-override;
+        verify-move-readback <=> root.settings-verify-move-readback;
+        run-online-first <=> root.settings-run-online-first;
+        data-location: root.data-location;
+        feedback: root.settings-feedback;
+        save-clicked => { root.save-settings(); }
+        close-clicked => { root.active-dialog = ActiveDialog.none; }
+    }
+
+    if root.active-dialog == ActiveDialog.logs: LogsDialog {
+        width: parent.width;
+        height: parent.height;
+        filter-index <=> root.logs-filter-index;
+        log-text: root.logs-text;
+        feedback: root.logs-feedback;
+        export-path: root.logs-export-path;
+        filter-changed(idx) => { root.logs-filter-changed(idx); }
+        open-folder-clicked => { root.open-logs-folder(); }
+        copy-clicked => { root.copy-logs(); }
+        export-clicked => { root.export-diagnostics(); }
+        close-clicked => { root.active-dialog = ActiveDialog.none; }
+    }
+
+    if root.active-dialog == ActiveDialog.crash-report: CrashReportDialog {
+        width: parent.width;
+        height: parent.height;
+        is-crash <=> root.crash-is-crash;
+        from-previous-session: root.crash-from-previous-session;
+        markdown-preview: root.crash-markdown-preview;
+        feedback: root.crash-feedback;
+        export-path: root.crash-export-path;
+        kind-changed(is-crash) => { root.crash-kind-changed(is-crash); }
+        export-zip-clicked => { root.crash-export-zip(); }
+        copy-markdown-clicked => { root.crash-copy-markdown(); }
+        submit-github-clicked => { root.crash-submit-github(); }
+        close-clicked => { root.crash-dismissed(); }
+    }
+
+    if root.active-dialog == ActiveDialog.partition-detail: PartitionDetailDialog {
+        width: parent.width;
+        height: parent.height;
+        detail: root.detail-data;
+        blocker-files: root.detail-blocker-files;
+        close-clicked => { root.active-dialog = ActiveDialog.none; }
     }
 }
