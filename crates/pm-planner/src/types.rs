@@ -206,6 +206,15 @@ pub enum PlanError {
 
     #[error("move destination is not within adjacent unallocated space")]
     MoveTargetNotAdjacentOrBlocked,
+
+    #[error("unsupported plan schema version {0}")]
+    UnsupportedPlanSchema(u32),
+
+    #[error("plan file HMAC-SHA256 verification failed")]
+    InvalidPlanHmac,
+
+    #[error("plan serialization error: {0}")]
+    SerializationError(String),
 }
 
 /// Validation status of an operation inside `OperationQueue`.

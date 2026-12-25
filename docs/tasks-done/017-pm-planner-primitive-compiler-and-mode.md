@@ -13,7 +13,7 @@
 Mengompilasi antrian `Operation` menjadi urutan `Primitive` eksekusi yang optimal, menentukan mode *Online* vs *Pre-OS*, serta menserialisasi `Plan` JSON berversi dengan tanda tangan HMAC lokal.
 
 ## Ruang Lingkup
-- [ ] Definisikan enum `Primitive` sesuai §8:
+- [x] Definisikan enum `Primitive` sesuai §8:
   - `ShrinkNtfsEnd { target, new_size }`
   - `GrowNtfsEnd { target, new_size }`
   - `MoveRaw { target, old_start, new_start, length, is_non_ntfs }`
@@ -21,11 +21,11 @@ Mengompilasi antrian `Operation` menjadi urutan `Primitive` eksekusi yang optima
   - `TransferFiles { source, target, dest_folder, hash_mode }`
   - `Fixup { kind, target }` (`HiddenSectors`, `MbrBcd`, `MbrMountedDevices`, `WinRe`, `EspBcdboot`, `MbrActiveVbr`, `VerifyGptGuid`)
   - `Verify { target, kind }`
-- [ ] Identifikasi partisi di `Primitive` menggunakan `(disk_number, partition_guid / start_offset)` — **bukan** huruf drive (`FR-PRE-6`).
-- [ ] Implementasikan optimasi urutan move (`FR-MOV-6`): minimalkan total byte digeser & hindari menggeser `ESP`/partisi sistem bila ada jalur alternatif.
-- [ ] Implementasikan penentuan mode eksekusi (`FR-Q-5`): bila 1 primitif saja butuh Pre-OS (volume sistem/terkunci, move Recovery aktif/ESP, shrink kiri C:), seluruh rencana default menjadi `ExecutionMode::PreOs` (hargai opsi `run_online_first` bila diaktifkan).
-- [ ] Hitung estimasi total byte disalin/digeser & estimasi durasi kasar.
-- [ ] Implementasikan `PlanFile` JSON versioned (`schema_version = 1`, `base_fingerprint`, `primitives`, `mode`, `warnings`) + tanda tangan HMAC-SHA256 lokal agar plan tidak bisa dimodifikasi sebelum dijalankan `pm-runner.exe` (`NFR-5`).
+- [x] Identifikasi partisi di `Primitive` menggunakan `(disk_number, partition_guid / start_offset)` — **bukan** huruf drive (`FR-PRE-6`).
+- [x] Implementasikan optimasi urutan move (`FR-MOV-6`): minimalkan total byte digeser & hindari menggeser `ESP`/partisi sistem bila ada jalur alternatif.
+- [x] Implementasikan penentuan mode eksekusi (`FR-Q-5`): bila 1 primitif saja butuh Pre-OS (volume sistem/terkunci, move Recovery aktif/ESP, shrink kiri C:), seluruh rencana default menjadi `ExecutionMode::PreOs` (hargai opsi `run_online_first` bila diaktifkan).
+- [x] Hitung estimasi total byte disalin/digeser & estimasi durasi kasar.
+- [x] Implementasikan `PlanFile` JSON versioned (`schema_version = 1`, `base_fingerprint`, `primitives`, `mode`, `warnings`) + tanda tangan HMAC-SHA256 lokal agar plan tidak bisa dimodifikasi sebelum dijalankan `pm-runner.exe` (`NFR-5`).
 
 ## Di Luar Lingkup
 - Eksekusi nyata primitif (M3–M6).

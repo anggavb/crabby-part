@@ -75,10 +75,10 @@ pub fn merge_required_space(source_used_bytes: u64, config: &PlannerConfig) -> O
 }
 
 #[derive(Debug, Clone)]
-struct SimItem {
-    item: LayoutItem,
-    origin_idx: Option<usize>,
-    merged_folder: Option<String>,
+pub(crate) struct SimItem {
+    pub(crate) item: LayoutItem,
+    pub(crate) origin_idx: Option<usize>,
+    pub(crate) merged_folder: Option<String>,
 }
 
 struct ApplyMeta {
@@ -289,7 +289,10 @@ impl OperationQueue {
     }
 }
 
-fn resolve_alignment(base_alignment: u64, cluster_size: Option<u64>) -> Result<u64, PlanError> {
+pub(crate) fn resolve_alignment(
+    base_alignment: u64,
+    cluster_size: Option<u64>,
+) -> Result<u64, PlanError> {
     match cluster_size {
         Some(cluster) => {
             effective_alignment(base_alignment, cluster).ok_or(PlanError::InvalidAlignment)
@@ -299,18 +302,22 @@ fn resolve_alignment(base_alignment: u64, cluster_size: Option<u64>) -> Result<u
     }
 }
 
-fn current_disk_layout(disk: &DiskInfo, items: &[SimItem]) -> DiskLayout {
+pub(crate) fn current_disk_layout(disk: &DiskInfo, items: &[SimItem]) -> DiskLayout {
     DiskLayout::new(disk.clone(), items.iter().map(|s| s.item.clone()).collect())
 }
 
-fn find_partition(items: &[SimItem], disk_number: u32, pref: &PartitionRef) -> Option<usize> {
+pub(crate) fn find_partition(
+    items: &[SimItem],
+    disk_number: u32,
+    pref: &PartitionRef,
+) -> Option<usize> {
     items.iter().position(|s| match &s.item {
         LayoutItem::Partition(p) => pref.matches(disk_number, p),
         LayoutItem::Unallocated { .. } => false,
     })
 }
 
-fn constraints_for(
+pub(crate) fn constraints_for(
     config: &PlannerConfig,
     pref: &PartitionRef,
     part: &PartitionInfo,
@@ -979,7 +986,7 @@ fn apply_move(
     })
 }
 
-fn validate_unallocated_sources(
+pub(crate) fn validate_unallocated_sources(
     items: &[SimItem],
     sources: &[UnallocatedRange],
 ) -> Result<Vec<UnallocatedRange>, PlanError> {
@@ -1016,6 +1023,64 @@ fn validate_unallocated_sources(
     Ok(sorted)
 }
 
+/// Orders candidate unallocated gaps to avoid moving ESP/system/boot partitions
+/// and minimize total bytes moved (FR-MOV-6).
+pub(crate) fn order_unallocated_sources(
+    items: &[SimItem],
+    target_idx: usize,
+    sources: &[UnallocatedRange],
+) -> Result<Vec<UnallocatedRange>, PlanError> {
+    let target = match &items[target_idx].item {
+        LayoutItem::Partition(p) => p,
+        LayoutItem::Unallocated { .. } => return Err(PlanError::PartitionNotFound),
+    };
+    let target_start = target.start_bytes;
+    let target_end = target.end_bytes().ok_or(PlanError::ArithmeticOverflow)?;
+    let target_critical = target.flags.esp || target.flags.system || target.flags.boot;
+
+    let mut ordered = sources.to_vec();
+    ordered.sort_by_key(|r| {
+        if r.start >= target_end {
+            let mut crosses_critical = false;
+            let mut move_bytes = 0u64;
+            for item in items {
+                if let LayoutItem::Partition(p) = &item.item
+                    && p.start_bytes >= target_end
+                    && p.end_bytes().is_some_and(|e| e <= r.start)
+                {
+                    if p.flags.esp || p.flags.system || p.flags.boot {
+                        crosses_critical = true;
+                    }
+                    move_bytes = move_bytes.saturating_add(p.size_bytes);
+                }
+            }
+            (crosses_critical, move_bytes, r.start - target_end)
+        } else {
+            let r_end = r.start.saturating_add(r.length);
+            // Pulling a left gap also shifts the target partition itself left.
+            let mut crosses_critical = target_critical;
+            let mut move_bytes = target.size_bytes;
+            for item in items {
+                if let LayoutItem::Partition(p) = &item.item
+                    && p.start_bytes >= r_end
+                    && p.end_bytes().is_some_and(|e| e <= target_start)
+                {
+                    if p.flags.esp || p.flags.system || p.flags.boot {
+                        crosses_critical = true;
+                    }
+                    move_bytes = move_bytes.saturating_add(p.size_bytes);
+                }
+            }
+            (
+                crosses_critical,
+                move_bytes,
+                target_start.saturating_sub(r_end),
+            )
+        }
+    });
+    Ok(ordered)
+}
+
 /// Pulls exactly `delta` bytes from `sources` into `items[target_idx]`, shifting
 /// intermediate barrier items cleanly without overlap or byte loss.
 fn absorb_unallocated(
@@ -1026,22 +1091,12 @@ fn absorb_unallocated(
     eff_align: u64,
     mut tracked_idx: Option<&mut usize>,
 ) -> Result<usize, PlanError> {
-    let target_start = items[target_idx].item.start();
     let target_end = items[target_idx]
         .item
         .end()
         .ok_or(PlanError::ArithmeticOverflow)?;
 
-    // Process closest gaps first to minimize barrier shifts.
-    let mut ordered = sources.to_vec();
-    ordered.sort_by_key(|r| {
-        if r.start >= target_end {
-            r.start - target_end
-        } else {
-            let r_end = r.start.saturating_add(r.length);
-            target_start.saturating_sub(r_end)
-        }
-    });
+    let ordered = order_unallocated_sources(items, target_idx, sources)?;
 
     let mut remaining = delta;
     let mut plan: Vec<UnallocatedRange> = Vec::new();
@@ -1251,7 +1306,11 @@ fn absorb_unallocated(
     Ok(new_target_idx)
 }
 
-fn shift_item_offset(item: &mut LayoutItem, delta: u64, right: bool) -> Result<(), PlanError> {
+pub(crate) fn shift_item_offset(
+    item: &mut LayoutItem,
+    delta: u64,
+    right: bool,
+) -> Result<(), PlanError> {
     let offset = match item {
         LayoutItem::Partition(p) => &mut p.start_bytes,
         LayoutItem::Unallocated { start, .. } => start,
@@ -1265,7 +1324,7 @@ fn shift_item_offset(item: &mut LayoutItem, delta: u64, right: bool) -> Result<(
     Ok(())
 }
 
-fn coalesce_unallocated(items: &mut Vec<SimItem>) {
+pub(crate) fn coalesce_unallocated(items: &mut Vec<SimItem>) {
     items.sort_by_key(|s| s.item.start());
     let mut merged: Vec<SimItem> = Vec::with_capacity(items.len());
     for entry in items.drain(..) {
@@ -1288,7 +1347,7 @@ fn coalesce_unallocated(items: &mut Vec<SimItem>) {
     *items = merged;
 }
 
-fn resolve_folder_name(
+pub(crate) fn resolve_folder_name(
     requested: Option<&str>,
     source_label: Option<&str>,
     used: &mut BTreeSet<String>,
