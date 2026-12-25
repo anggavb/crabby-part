@@ -223,7 +223,7 @@ mod tests {
     use super::*;
     use crate::types::{
         BusType, DiskInfo, DiskStatus, FileSystemKind, Guid, LayoutItem, PartitionFlags,
-        PartitionInfo, PartitionScheme,
+        PartitionInfo, PartitionSafety, PartitionScheme,
     };
 
     fn hex(bytes: &[u8]) -> String {
@@ -256,6 +256,7 @@ mod tests {
             free_bytes: None,
             flags: PartitionFlags::default(),
             scheme: PartitionScheme::Primary,
+            safety: PartitionSafety::default(),
         };
         DiskLayout::new(disk, vec![LayoutItem::Partition(p1)])
     }

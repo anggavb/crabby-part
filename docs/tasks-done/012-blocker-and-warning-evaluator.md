@@ -13,13 +13,13 @@
 Membangun evaluator aturan kelayakan operasi (*blocker* dan *warning*) di `pm-model`/`pm-planner` agar tombol Toolbar, Menu Konteks, dan Planner memakai satu sumber kebenaran yang konsisten.
 
 ## Ruang Lingkup
-- [ ] Implementasikan `evaluate_partition_capabilities(disk, part, layout) -> PartitionCapabilities`:
+- [x] Implementasikan `evaluate_partition_capabilities(disk, part, layout) -> PartitionCapabilities`:
   - `can_shrink`, `can_extend`, `can_move`, `can_merge_as_target`, `can_merge_as_source`
   - `blockers: Vec<BlockerReason>` (BitLocker, LDM, Storage Spaces, dirty bit, non-NTFS resize/merge, read-only, offline, partisi sistem/ESP/MSR/WinRE untuk sumber merge)
   - `warnings: Vec<WarningReason>` (Fast Startup, VSS, pagefile/hiberfil, Recovery WinRE, USB/removable, MBR)
-- [ ] Pastikan partisi non-NTFS tetap mendapat `can_move = true` bila tidak diblokir disk/enkripsi/dirty (`D10`).
-- [ ] Pastikan partisi sistem (`C:`) boleh menjadi target merge, namun **tidak boleh** menjadi sumber merge (`FR-MRG-5`).
-- [ ] Unit test tabel kebenaran untuk semua kombinasi pemblokir & peringatan.
+- [x] Pastikan partisi non-NTFS tetap mendapat `can_move = true` bila tidak diblokir disk/enkripsi/dirty (`D10`).
+- [x] Pastikan partisi sistem (`C:`) boleh menjadi target merge, namun **tidak boleh** menjadi sumber merge (`FR-MRG-5`).
+- [x] Unit test tabel kebenaran untuk semua kombinasi pemblokir & peringatan.
 
 ## Di Luar Lingkup
 - Integrasi langsung ke widget Slint (`014`).

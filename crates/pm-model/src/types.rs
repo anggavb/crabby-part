@@ -169,6 +169,18 @@ pub struct PartitionFlags {
     pub hidden: bool,
 }
 
+/// Volume-level safety and warning probe results (FR-ENUM-4, FR-ENUM-5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct PartitionSafety {
+    pub bitlocker_encrypted: bool,
+    pub dirty: bool,
+    pub shadow_copies_present: bool,
+    pub pagefile_present: bool,
+    pub hiberfil_present: bool,
+    pub winre_registered: bool,
+    pub fast_startup_enabled: bool,
+}
+
 /// Metadata for a single partition on a disk.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PartitionInfo {
@@ -185,6 +197,8 @@ pub struct PartitionInfo {
     pub free_bytes: Option<u64>,
     pub flags: PartitionFlags,
     pub scheme: PartitionScheme,
+    #[serde(default)]
+    pub safety: PartitionSafety,
 }
 
 impl PartitionInfo {
@@ -257,6 +271,26 @@ pub enum BlockerReason {
     WinReRecoveryPartition,
 }
 
+impl BlockerReason {
+    /// Stable localization key for UI translation via `@tr()`.
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::BitLockerEncrypted => "blocker.bitlocker_encrypted",
+            Self::DynamicDisk => "blocker.dynamic_disk",
+            Self::StorageSpaces => "blocker.storage_spaces",
+            Self::VolumeDirty => "blocker.volume_dirty",
+            Self::NonNtfsFilesystem => "blocker.non_ntfs_filesystem",
+            Self::DiskReadOnly => "blocker.disk_read_only",
+            Self::DiskOffline => "blocker.disk_offline",
+            Self::SystemOrBootPartition => "blocker.system_or_boot_partition",
+            Self::EspPartition => "blocker.esp_partition",
+            Self::MsrPartition => "blocker.msr_partition",
+            Self::WinReRecoveryPartition => "blocker.winre_recovery_partition",
+        }
+    }
+}
+
 /// Conditions that allow planning/execution but require user warnings (FR-ENUM-5).
 ///
 /// Variants act as stable localization keys for the GUI (`@tr()`).
@@ -269,6 +303,22 @@ pub enum WarningReason {
     WinReRecoveryPartition,
     RemovableOrUsbDisk,
     MbrPartitionTable,
+}
+
+impl WarningReason {
+    /// Stable localization key for UI translation via `@tr()`.
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::FastStartupEnabled => "warning.fast_startup_enabled",
+            Self::ShadowCopiesPresent => "warning.shadow_copies_present",
+            Self::PagefilePresent => "warning.pagefile_present",
+            Self::HiberfilPresent => "warning.hiberfil_present",
+            Self::WinReRecoveryPartition => "warning.winre_recovery_partition",
+            Self::RemovableOrUsbDisk => "warning.removable_or_usb_disk",
+            Self::MbrPartitionTable => "warning.mbr_partition_table",
+        }
+    }
 }
 
 /// Snapshot of a disk and its layout items ordered by byte offset.
@@ -338,6 +388,7 @@ mod tests {
                 ..PartitionFlags::default()
             },
             scheme: PartitionScheme::Primary,
+            safety: PartitionSafety::default(),
         });
         let gap = LayoutItem::Unallocated {
             start: 1024 * 1024 + 100 * 1024 * 1024 * 1024,
