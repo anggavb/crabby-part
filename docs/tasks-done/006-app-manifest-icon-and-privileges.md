@@ -13,16 +13,16 @@
 Menyematkan manifest UAC (`requireAdministrator`, DPI-aware, `longPathAware`), ikon `public/CrabbyPart.ico` pada `.exe`, serta helper aktivasi privilege proses di `pm-platform`.
 
 ## Ruang Lingkup
-- [ ] Tambahkan `build.rs` di `crates/pm-gui` (dan `pm-cli`/`pm-runner` sesuai kebutuhan):
+- [x] Tambahkan `build.rs` di `crates/pm-gui` (dan `pm-cli`/`pm-runner` sesuai kebutuhan):
   - `embed-manifest`: `requireAdministrator`, `PerMonitorV2` DPI-aware, `longPathAware=true`, kompatibilitas Windows 10/11.
   - `winresource` / `embed-resource`: sematkan `public/CrabbyPart.ico` + metadata versi (`ProductName = "CrabbyPart"`, `FileDescription`, `FileVersion`).
-- [ ] Di `pm-platform`, implementasikan helper aman `enable_privileges(&[Privilege])`:
+- [x] Di `pm-platform`, implementasikan helper aman `enable_privileges(&[Privilege])`:
   - `SeBackupPrivilege`
   - `SeRestorePrivilege`
   - `SeManageVolumePrivilege`
   - `SeSystemEnvironmentPrivilege` (opsional, untuk fixup NVRAM bila diperlukan)
-- [ ] Catat hasil aktivasi tiap privilege (log warning bila `ERROR_NOT_ALL_ASSIGNED`, tidak panic).
-- [ ] Pastikan tidak ada layanan Windows latar permanen yang didaftarkan.
+- [x] Catat hasil aktivasi tiap privilege (log warning bila `ERROR_NOT_ALL_ASSIGNED`, tidak panic).
+- [x] Pastikan tidak ada layanan Windows latar permanen yang didaftarkan.
 
 ## Di Luar Lingkup
 - Code signing certificate (evaluasi di M7 task `045`).
