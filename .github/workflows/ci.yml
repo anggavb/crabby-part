@@ -51,7 +51,10 @@ jobs:
       - name: Build workspace
         run: cargo build --workspace
 
-      - name: Check licenses, bans, and advisories
-        uses: EmbarkStudios/cargo-deny-action@v2
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@v2
         with:
-          command: check licenses bans advisories
+          tool: cargo-deny
+
+      - name: Check licenses, bans, and advisories
+        run: cargo deny check licenses bans advisories
