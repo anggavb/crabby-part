@@ -12,6 +12,7 @@ allow = [
     "ISC",
     "Zlib",
 ]
+# Closed-source freeware distribution under Slint Royalty-Free License 2.0 (see exceptions below).
 exceptions = [
     { crate = "slint", allow = ["LicenseRef-Slint-Royalty-free-2.0"] },
     { crate = "slint-build", allow = ["LicenseRef-Slint-Royalty-free-2.0"] },
