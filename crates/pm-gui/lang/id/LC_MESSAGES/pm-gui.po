@@ -542,3 +542,108 @@ msgstr "Sumber unallocated (perlu menggeser partisi penghalang)"
 
 msgid "Used"
 msgstr "Terpakai"
+
+msgid "✓ Auto-extend target first enabled"
+msgstr "✓ Auto-extend target lebih dulu aktif"
+
+msgid "1. Target partition (NTFS — system C: allowed)"
+msgstr "1. Partisi target (NTFS — boleh partisi sistem C:)"
+
+msgid "16 MiB · write-through · hash verify"
+msgstr "16 MiB · write-through · hash aktif"
+
+msgid "2. Select items on the same disk to merge into target"
+msgstr "2. Pilih item di disk yang sama untuk digabung ke target"
+
+msgid "3. Destination folder name on target partition"
+msgstr "3. Nama folder tujuan di partisi target"
+
+msgid "Active WinRE Recovery partition"
+msgstr "Partisi Recovery WinRE aktif"
+
+msgid "Add Move to Queue"
+msgstr "Tambahkan Move ke Antrian"
+
+msgid "Block copy mode (MoveRaw)"
+msgstr "Mode salin blok (MoveRaw)"
+
+msgid "Chunk backup saved in journal"
+msgstr "Cadangan potongan di journal"
+
+msgid "Drag left/right handles to resize, or drag the block to move"
+msgstr "Seret pegangan kiri/kanan untuk resize, atau seret blok untuk move"
+
+msgid "Drag the entire block to move (resize handles are locked for non-NTFS)"
+msgstr "Geser seluruh blok (pegangan resize dikunci untuk non-NTFS)"
+
+msgid "Export Failed File List"
+msgstr "Ekspor Daftar File Gagal"
+
+msgid "F-04"
+msgstr "F-04"
+
+msgid "F-04 · Error"
+msgstr "F-04 · Error"
+
+msgid "F-05"
+msgstr "F-05"
+
+msgid "F-05 · Move only"
+msgstr "F-05 · Move saja"
+
+msgid "Free space check: PASSED"
+msgstr "Validasi ruang kosong: LULUS"
+
+msgid "Merge Canceled — Validation Failed"
+msgstr "Merge Dibatalkan — Validasi Gagal"
+
+msgid "Merge destination folder name"
+msgstr "Nama folder tujuan merge"
+
+msgid "Merge Partitions & Unallocated"
+msgstr "Merge Partisi & Unallocated"
+
+msgid "Merge stopped before deleting source partition (FR-MRG-6)"
+msgstr "Merge dihentikan sebelum penghapusan partisi sumber (FR-MRG-6)"
+
+msgid "Move / Resize — {}"
+msgstr "Move / Resize — {}"
+
+msgid "Move / Resize Partition"
+msgstr "Move / Resize Partisi"
+
+msgid "Moving a WinRE-registered Recovery partition runs ReAgent.xml fixup and reagentc /info verification after reboot (Pre-OS)."
+msgstr "Memindah partisi Recovery terdaftar di WinRE menjalankan fixup ReAgent.xml dan verifikasi reagentc /info pasca-reboot (Pre-OS)."
+
+msgid "Overlap protection"
+msgstr "Perlindungan overlap"
+
+msgid "Partition"
+msgstr "Partisi"
+
+msgid "Partition size"
+msgstr "Ukuran partisi"
+
+msgid "Size (locked)"
+msgstr "Ukuran (terkunci)"
+
+msgid "Size limits (Online / Pre-OS)"
+msgstr "Batas ukuran (Online / Pre-OS)"
+
+msgid "Suggestion: Auto-extend target with available unallocated space first"
+msgstr "Saran: Perluas target dulu dengan unallocated yang tersedia"
+
+msgid "Target free space is insufficient"
+msgstr "Ruang kosong target tidak mencukupi"
+
+msgid "The source drive letter will be removed. Existing shortcuts referencing it are not updated automatically."
+msgstr "Huruf drive sumber akan dilepas. Shortcut lama yang merujuk ke huruf tersebut tidak diubah otomatis."
+
+msgid "The source partition remains 100% intact. Review the failed files below:"
+msgstr "Partisi sumber tetap utuh 100%. Tinjau daftar file yang gagal di bawah:"
+
+msgid "v1 resizes NTFS filesystems only. Non-NTFS partitions (FAT32, exFAT, ReFS, ext4, Recovery) can still be moved as raw blocks with hash verification."
+msgstr "v1 hanya me-resize NTFS. Partisi non-NTFS (FAT32, exFAT, ReFS, ext4, Recovery) tetap bisa digeser sebagai blok mentah dengan verifikasi hash."
+
+msgid "Why resize is locked (D10)"
+msgstr "Alasan resize dikunci (D10)"

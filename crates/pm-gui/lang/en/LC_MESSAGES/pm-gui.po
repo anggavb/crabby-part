@@ -542,3 +542,108 @@ msgstr "Unallocated source (barrier partition shift required)"
 
 msgid "Used"
 msgstr "Used"
+
+msgid "✓ Auto-extend target first enabled"
+msgstr "✓ Auto-extend target first enabled"
+
+msgid "1. Target partition (NTFS — system C: allowed)"
+msgstr "1. Target partition (NTFS — system C: allowed)"
+
+msgid "16 MiB · write-through · hash verify"
+msgstr "16 MiB · write-through · hash verify"
+
+msgid "2. Select items on the same disk to merge into target"
+msgstr "2. Select items on the same disk to merge into target"
+
+msgid "3. Destination folder name on target partition"
+msgstr "3. Destination folder name on target partition"
+
+msgid "Active WinRE Recovery partition"
+msgstr "Active WinRE Recovery partition"
+
+msgid "Add Move to Queue"
+msgstr "Add Move to Queue"
+
+msgid "Block copy mode (MoveRaw)"
+msgstr "Block copy mode (MoveRaw)"
+
+msgid "Chunk backup saved in journal"
+msgstr "Chunk backup saved in journal"
+
+msgid "Drag left/right handles to resize, or drag the block to move"
+msgstr "Drag left/right handles to resize, or drag the block to move"
+
+msgid "Drag the entire block to move (resize handles are locked for non-NTFS)"
+msgstr "Drag the entire block to move (resize handles are locked for non-NTFS)"
+
+msgid "Export Failed File List"
+msgstr "Export Failed File List"
+
+msgid "F-04"
+msgstr "F-04"
+
+msgid "F-04 · Error"
+msgstr "F-04 · Error"
+
+msgid "F-05"
+msgstr "F-05"
+
+msgid "F-05 · Move only"
+msgstr "F-05 · Move only"
+
+msgid "Free space check: PASSED"
+msgstr "Free space check: PASSED"
+
+msgid "Merge Canceled — Validation Failed"
+msgstr "Merge Canceled — Validation Failed"
+
+msgid "Merge destination folder name"
+msgstr "Merge destination folder name"
+
+msgid "Merge Partitions & Unallocated"
+msgstr "Merge Partitions & Unallocated"
+
+msgid "Merge stopped before deleting source partition (FR-MRG-6)"
+msgstr "Merge stopped before deleting source partition (FR-MRG-6)"
+
+msgid "Move / Resize — {}"
+msgstr "Move / Resize — {}"
+
+msgid "Move / Resize Partition"
+msgstr "Move / Resize Partition"
+
+msgid "Moving a WinRE-registered Recovery partition runs ReAgent.xml fixup and reagentc /info verification after reboot (Pre-OS)."
+msgstr "Moving a WinRE-registered Recovery partition runs ReAgent.xml fixup and reagentc /info verification after reboot (Pre-OS)."
+
+msgid "Overlap protection"
+msgstr "Overlap protection"
+
+msgid "Partition"
+msgstr "Partition"
+
+msgid "Partition size"
+msgstr "Partition size"
+
+msgid "Size (locked)"
+msgstr "Size (locked)"
+
+msgid "Size limits (Online / Pre-OS)"
+msgstr "Size limits (Online / Pre-OS)"
+
+msgid "Suggestion: Auto-extend target with available unallocated space first"
+msgstr "Suggestion: Auto-extend target with available unallocated space first"
+
+msgid "Target free space is insufficient"
+msgstr "Target free space is insufficient"
+
+msgid "The source drive letter will be removed. Existing shortcuts referencing it are not updated automatically."
+msgstr "The source drive letter will be removed. Existing shortcuts referencing it are not updated automatically."
+
+msgid "The source partition remains 100% intact. Review the failed files below:"
+msgstr "The source partition remains 100% intact. Review the failed files below:"
+
+msgid "v1 resizes NTFS filesystems only. Non-NTFS partitions (FAT32, exFAT, ReFS, ext4, Recovery) can still be moved as raw blocks with hash verification."
+msgstr "v1 resizes NTFS filesystems only. Non-NTFS partitions (FAT32, exFAT, ReFS, ext4, Recovery) can still be moved as raw blocks with hash verification."
+
+msgid "Why resize is locked (D10)"
+msgstr "Why resize is locked (D10)"

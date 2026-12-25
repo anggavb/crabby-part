@@ -14,17 +14,18 @@
 Mengimplementasikan Dialog **Merge** (`F-04`) dan Dialog **Move / Resize** interaktif (`F-05`, termasuk state non-NTFS terkunci) yang terhubung ke `pm-planner`.
 
 ## Ruang Lingkup
-- [ ] **Dialog Merge** (`#484`, `F-04`):
+- [x] **Dialog Merge** (`#484`, `F-04`):
   - Pilih partisi target (NTFS, boleh `C:`).
   - Checklist item pada disk yang sama: 1+ unallocated dan/atau 1 partisi NTFS sumber (non-sistem/ESP/MSR/WinRE).
   - Input nama folder tujuan (default `Target:\Merged_<Label>`, otomatis unik).
   - Validasi ruang kosong target (`>= used_source + margin`); tampilkan banner state `#1132` dengan tawaran tambah langkah extend target bila kurang, dan penolakan jelas bila tetap kurang.
   - Info bahwa huruf drive sumber dilepas & shortcut lama tidak diubah otomatis.
   - Pratinjau layout akhir, partisi yang digeser, estimasi data disalin & digeser.
-- [ ] **Dialog Move / Resize** (`#531` & `#1231`, `F-05`):
+- [x] **Dialog Move / Resize** (`#531` & `#1231`, `F-05`):
   - Bar interaktif: drag pegangan kiri/kanan (resize NTFS) & drag seluruh blok (move).
   - Tiga input angka sinkron: *Unallocated sebelum*, *Ukuran partisi*, *Unallocated sesudah*.
   - State **non-NTFS** (`#1231`): pegangan resize & input ukuran dikunci dengan ikon gembok, penjelasan alasan `D10`, peringatan `ReAgent.xml` bila partisi Recovery.
+- [ ] Sambungkan tombol `Tambahkan ke Antrian` ke antrian live `MainWindow` *(adapter `merge_move_ui.rs` sudah teruji terhadap `OperationQueue`; menunggu integrasi `014`+`019`).*
 
 ## Di Luar Lingkup
 - Eksekusi `TransferFiles` / `MoveRaw` nyata (`030`, `035`, `036`).

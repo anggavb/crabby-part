@@ -1,0 +1,465 @@
+import { AlertBanner } from "components/alert_banner.slint";
+import { BadgePill } from "components/badge_pill.slint";
+import { ButtonDefault, ButtonPrimary } from "components/button.slint";
+import { NumberBox } from "components/number_box.slint";
+import { AlertVariant, Theme } from "theme.slint";
+
+export component MoveResizeDialog inherits Rectangle {
+    in property <string> partition-title;
+    in property <string> unit-label: "GiB";
+    in property <string> block-meta;
+    in property <string> bounds-summary;
+    in property <string> move-mode-summary;
+    in property <bool> is-non-ntfs: false;
+    in property <bool> is-winre-recovery: false;
+    in property <bool> can-submit: false;
+    in property <string> validation-message;
+
+    in property <float> before-ratio: 0.2;
+    in property <float> size-ratio: 0.6;
+    in property <float> after-ratio: 0.2;
+
+    in-out property <string> before-text;
+    in-out property <string> size-text;
+    in-out property <string> after-text;
+
+    /// handle: 0 = whole block move, 1 = left resize, 2 = right resize; delta = normalized width fraction
+    callback drag-delta(int, float);
+    callback inputs-edited(string, string, string);
+    callback add-to-queue-clicked;
+    callback close-clicked;
+
+    background: #0F172A66;
+
+    TouchArea {
+        clicked => { root.close-clicked(); }
+    }
+
+    Rectangle {
+        width: 580px;
+        height: min(parent.height - 40px, dialog-layout.preferred-height);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.card;
+        border-radius: Theme.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border-default;
+        clip: true;
+
+        TouchArea {}
+
+        dialog-layout := VerticalLayout {
+            Rectangle {
+                height: 52px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-5;
+                    padding-right: Theme.space-5;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: start;
+
+                        Text {
+                            text: root.partition-title == "" ? @tr("Move / Resize Partition") : @tr("Move / Resize — {}", root.partition-title);
+                            color: Theme.text-primary;
+                            font-size: Theme.font-size-dialog-title;
+                            font-weight: Theme.weight-bold;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            BadgePill {
+                                text: root.is-non-ntfs ? @tr("F-05 · Move only") : @tr("F-05");
+                                bg-color: root.is-non-ntfs ? Theme.coral-soft : Theme.muted;
+                                fg-color: root.is-non-ntfs ? Theme.coral-action : Theme.text-secondary;
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        Rectangle {
+                            width: 28px;
+                            height: 28px;
+                            border-radius: Theme.radius-sm;
+                            background: close-touch.has-hover ? Theme.muted : transparent;
+                            accessible-role: button;
+                            accessible-label: @tr("Close dialog");
+
+                            Text {
+                                text: "×";
+                                color: Theme.text-muted;
+                                font-size: 18px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            close-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.close-clicked(); }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    y: parent.height - 1px;
+                    width: parent.width;
+                    height: 1px;
+                    background: Theme.border-default;
+                }
+            }
+
+            Flickable {
+                vertical-stretch: 1;
+                content-height: body-layout.preferred-height;
+
+                body-layout := VerticalLayout {
+                    padding: Theme.space-5;
+                    spacing: Theme.space-4;
+
+                    // Interactive drag bar
+                    VerticalLayout {
+                        spacing: Theme.space-2;
+
+                        Text {
+                            text: root.is-non-ntfs
+                                ? @tr("Drag the entire block to move (resize handles are locked for non-NTFS)")
+                                : @tr("Drag left/right handles to resize, or drag the block to move");
+                            color: Theme.text-secondary;
+                            font-size: Theme.font-size-small;
+                        }
+
+                        bar := Rectangle {
+                            height: 60px;
+                            border-radius: Theme.radius-md;
+                            border-width: 1px;
+                            border-color: Theme.border-strong;
+                            background: Theme.muted;
+                            clip: true;
+
+                            HorizontalLayout {
+                                padding: 4px;
+                                spacing: 2px;
+
+                                if root.before-ratio > 0.0: Rectangle {
+                                    horizontal-stretch: max(0.05, root.before-ratio);
+                                    border-radius: Theme.radius-sm;
+                                    background: Theme.card;
+                                    border-width: 1px;
+                                    border-color: Theme.border-default;
+
+                                    Text {
+                                        text: root.before-text;
+                                        color: Theme.text-muted;
+                                        font-family: Theme.font-mono;
+                                        font-size: Theme.font-size-small;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                }
+
+                                Rectangle {
+                                    horizontal-stretch: max(0.18, root.size-ratio);
+                                    border-radius: Theme.radius-sm;
+                                    background: root.is-non-ntfs ? Theme.coral-soft : Theme.mint-soft;
+                                    border-width: 2px;
+                                    border-color: root.is-non-ntfs ? Theme.coral-action : Theme.mint-action;
+
+                                    HorizontalLayout {
+                                        // Left handle
+                                        Rectangle {
+                                            width: 16px;
+                                            background: root.is-non-ntfs ? Theme.coral-border : Theme.mint-action;
+
+                                            Text {
+                                                text: root.is-non-ntfs ? "🔒" : "⋮";
+                                                color: root.is-non-ntfs ? Theme.coral-action : Theme.text-on-accent;
+                                                font-size: 11px;
+                                                horizontal-alignment: center;
+                                                vertical-alignment: center;
+                                            }
+
+                                            if !root.is-non-ntfs: TouchArea {
+                                                mouse-cursor: ew-resize;
+                                                moved => {
+                                                    if self.pressed && bar.width > 0px {
+                                                        root.drag-delta(1, (self.mouse-x - self.pressed-x) / bar.width);
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // Center draggable block
+                                        Rectangle {
+                                            horizontal-stretch: 1;
+
+                                            VerticalLayout {
+                                                alignment: center;
+                                                spacing: 2px;
+
+                                                Text {
+                                                    text: root.partition-title == "" ? @tr("Partition") : "⇄  " + root.partition-title;
+                                                    color: Theme.text-primary;
+                                                    font-size: Theme.font-size-body;
+                                                    font-weight: Theme.weight-bold;
+                                                    horizontal-alignment: center;
+                                                    overflow: elide;
+                                                }
+
+                                                if root.block-meta != "": Text {
+                                                    text: root.block-meta;
+                                                    color: Theme.text-secondary;
+                                                    font-size: Theme.font-size-small;
+                                                    horizontal-alignment: center;
+                                                    overflow: elide;
+                                                }
+                                            }
+
+                                            TouchArea {
+                                                mouse-cursor: move;
+                                                moved => {
+                                                    if self.pressed && bar.width > 0px {
+                                                        root.drag-delta(0, (self.mouse-x - self.pressed-x) / bar.width);
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // Right handle
+                                        Rectangle {
+                                            width: 16px;
+                                            background: root.is-non-ntfs ? Theme.coral-border : Theme.mint-action;
+
+                                            Text {
+                                                text: root.is-non-ntfs ? "🔒" : "⋮";
+                                                color: root.is-non-ntfs ? Theme.coral-action : Theme.text-on-accent;
+                                                font-size: 11px;
+                                                horizontal-alignment: center;
+                                                vertical-alignment: center;
+                                            }
+
+                                            if !root.is-non-ntfs: TouchArea {
+                                                mouse-cursor: ew-resize;
+                                                moved => {
+                                                    if self.pressed && bar.width > 0px {
+                                                        root.drag-delta(2, (self.mouse-x - self.pressed-x) / bar.width);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if root.after-ratio > 0.0: Rectangle {
+                                    horizontal-stretch: max(0.05, root.after-ratio);
+                                    border-radius: Theme.radius-sm;
+                                    background: Theme.card;
+                                    border-width: 1px;
+                                    border-color: Theme.border-default;
+
+                                    Text {
+                                        text: root.after-text;
+                                        color: Theme.text-muted;
+                                        font-family: Theme.font-mono;
+                                        font-size: Theme.font-size-small;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 3 synced numeric inputs
+                    HorizontalLayout {
+                        spacing: Theme.space-3;
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: Theme.space-1;
+
+                            Text {
+                                text: @tr("Unallocated before");
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-size-small;
+                            }
+
+                            NumberBox {
+                                value <=> root.before-text;
+                                unit: root.unit-label;
+                                accessible-name: @tr("Unallocated before");
+                                edited(text) => { root.inputs-edited(text, root.size-text, root.after-text); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: Theme.space-1;
+
+                            Text {
+                                text: root.is-non-ntfs ? @tr("Size (locked)") : @tr("Partition size");
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-size-small;
+                            }
+
+                            NumberBox {
+                                value <=> root.size-text;
+                                unit: root.unit-label;
+                                enabled: !root.is-non-ntfs;
+                                read-only: root.is-non-ntfs;
+                                accessible-name: @tr("Partition size");
+                                edited(text) => { root.inputs-edited(root.before-text, text, root.after-text); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: Theme.space-1;
+
+                            Text {
+                                text: @tr("Unallocated after");
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-size-small;
+                            }
+
+                            NumberBox {
+                                value <=> root.after-text;
+                                unit: root.unit-label;
+                                accessible-name: @tr("Unallocated after");
+                                edited(text) => { root.inputs-edited(root.before-text, root.size-text, text); }
+                            }
+                        }
+                    }
+
+                    // Engine info card
+                    Rectangle {
+                        background: Theme.subtle;
+                        border-radius: Theme.radius-md;
+                        border-width: 1px;
+                        border-color: Theme.border-default;
+
+                        VerticalLayout {
+                            padding: Theme.space-3;
+                            spacing: Theme.space-2;
+
+                            if root.bounds-summary != "": HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: @tr("Size limits (Online / Pre-OS)");
+                                    color: Theme.text-secondary;
+                                    font-size: Theme.font-size-small;
+                                }
+
+                                Text {
+                                    text: root.bounds-summary;
+                                    color: Theme.text-primary;
+                                    font-family: Theme.font-mono;
+                                    font-size: Theme.font-size-mono;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: @tr("Block copy mode (MoveRaw)");
+                                    color: Theme.text-secondary;
+                                    font-size: Theme.font-size-small;
+                                }
+
+                                Text {
+                                    text: root.move-mode-summary == "" ? @tr("16 MiB · write-through · hash verify") : root.move-mode-summary;
+                                    color: Theme.text-primary;
+                                    font-family: Theme.font-mono;
+                                    font-size: Theme.font-size-mono;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: @tr("Overlap protection");
+                                    color: Theme.text-secondary;
+                                    font-size: Theme.font-size-small;
+                                }
+
+                                Text {
+                                    text: @tr("Chunk backup saved in journal");
+                                    color: Theme.text-primary;
+                                    font-family: Theme.font-mono;
+                                    font-size: Theme.font-size-mono;
+                                }
+                            }
+                        }
+                    }
+
+                    if root.is-non-ntfs: AlertBanner {
+                        variant: AlertVariant.warning;
+                        title: @tr("Why resize is locked (D10)");
+                        message: @tr("v1 resizes NTFS filesystems only. Non-NTFS partitions (FAT32, exFAT, ReFS, ext4, Recovery) can still be moved as raw blocks with hash verification.");
+                    }
+
+                    if root.is-winre-recovery: AlertBanner {
+                        variant: AlertVariant.warning;
+                        title: @tr("Active WinRE Recovery partition");
+                        message: @tr("Moving a WinRE-registered Recovery partition runs ReAgent.xml fixup and reagentc /info verification after reboot (Pre-OS).");
+                    }
+
+                    if root.validation-message != "": AlertBanner {
+                        variant: AlertVariant.danger;
+                        title: root.validation-message;
+                        message: "";
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.border-default;
+            }
+
+            Rectangle {
+                height: 60px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-5;
+                    padding-right: Theme.space-5;
+                    spacing: Theme.space-2;
+                    alignment: end;
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        ButtonDefault {
+                            text: @tr("Cancel");
+                            clicked => { root.close-clicked(); }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        ButtonPrimary {
+                            text: root.is-non-ntfs ? @tr("Add Move to Queue") : @tr("Add to Queue");
+                            enabled: root.can-submit;
+                            clicked => { root.add-to-queue-clicked(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

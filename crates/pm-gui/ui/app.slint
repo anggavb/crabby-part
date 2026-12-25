@@ -6,6 +6,8 @@ import { CrashFeedback, CrashReportDialog } from "crash_report_dialog.slint";
 import { ExtendBarrierRow, ExtendDialog } from "extend_dialog.slint";
 import { CopyStatus, LicensesDialog } from "licenses_dialog.slint";
 import { LogsDialog, LogsFeedback } from "logs_dialog.slint";
+import { MergeCandidateRow, MergeDialog } from "merge_dialog.slint";
+import { MoveResizeDialog } from "move_resize_dialog.slint";
 import { BlockerFileRow, PartitionDetailData, PartitionDetailDialog } from "partition_detail_dialog.slint";
 import { SettingsDialog, SettingsFeedback } from "settings_dialog.slint";
 import { ShrinkDialog } from "shrink_dialog.slint";
@@ -22,6 +24,7 @@ export {
     BlockerFileRow,
     PartitionDetailData,
     ExtendBarrierRow,
+    MergeCandidateRow,
 }
 
 export enum ActiveDialog {
@@ -34,6 +37,8 @@ export enum ActiveDialog {
     partition-detail,
     shrink,
     extend,
+    merge,
+    move-resize,
 }
 
 component MascotChip inherits Rectangle {
@@ -155,6 +160,35 @@ export component MainWindow inherits Window {
     in-out property <bool> extend-has-non-adjacent-source: false;
     in-out property <float> extend-slider-value: 0.5;
     in-out property <string> extend-new-size-text;
+
+    // Merge / Move-Resize dialog state (wired to live OperationQueue in task 014+019)
+    in-out property <string> merge-target-summary;
+    in-out property <[MergeCandidateRow]> merge-candidates: [];
+    in-out property <bool> merge-space-ok: true;
+    in-out property <string> merge-space-check-detail;
+    in-out property <bool> merge-can-auto-extend: false;
+    in-out property <bool> merge-auto-extend-enabled: false;
+    in-out property <string> merge-auto-extend-hint;
+    in-out property <string> merge-folder-name;
+    in-out property <string> merge-drive-letter-notice;
+    in-out property <string> merge-final-preview-label;
+    in-out property <string> merge-transfer-estimate-label;
+    in-out property <[string]> merge-failed-files: [];
+    in-out property <bool> merge-can-submit: false;
+    in-out property <string> merge-validation-message;
+
+    in-out property <string> move-partition-title;
+    in-out property <string> move-unit-label: "GiB";
+    in-out property <string> move-block-meta;
+    in-out property <string> move-bounds-summary;
+    in-out property <string> move-mode-summary;
+    in-out property <bool> move-is-non-ntfs: false;
+    in-out property <bool> move-is-winre-recovery: false;
+    in-out property <bool> move-can-submit: false;
+    in-out property <string> move-validation-message;
+    in-out property <string> move-before-text;
+    in-out property <string> move-size-text;
+    in-out property <string> move-after-text;
 
     callback select-language(string);
     callback open-repo();
@@ -634,6 +668,44 @@ export component MainWindow inherits Window {
         has-non-adjacent-source: root.extend-has-non-adjacent-source;
         slider-value <=> root.extend-slider-value;
         new-size-text <=> root.extend-new-size-text;
+        close-clicked => { root.active-dialog = ActiveDialog.none; }
+    }
+
+    if root.active-dialog == ActiveDialog.merge: MergeDialog {
+        width: parent.width;
+        height: parent.height;
+        target-summary: root.merge-target-summary;
+        candidates: root.merge-candidates;
+        space-ok: root.merge-space-ok;
+        space-check-detail: root.merge-space-check-detail;
+        can-auto-extend: root.merge-can-auto-extend;
+        auto-extend-enabled <=> root.merge-auto-extend-enabled;
+        auto-extend-hint: root.merge-auto-extend-hint;
+        folder-name <=> root.merge-folder-name;
+        drive-letter-notice: root.merge-drive-letter-notice;
+        final-preview-label: root.merge-final-preview-label;
+        transfer-estimate-label: root.merge-transfer-estimate-label;
+        failed-files: root.merge-failed-files;
+        can-submit: root.merge-can-submit;
+        validation-message: root.merge-validation-message;
+        close-clicked => { root.active-dialog = ActiveDialog.none; }
+    }
+
+    if root.active-dialog == ActiveDialog.move-resize: MoveResizeDialog {
+        width: parent.width;
+        height: parent.height;
+        partition-title: root.move-partition-title;
+        unit-label: root.move-unit-label;
+        block-meta: root.move-block-meta;
+        bounds-summary: root.move-bounds-summary;
+        move-mode-summary: root.move-mode-summary;
+        is-non-ntfs: root.move-is-non-ntfs;
+        is-winre-recovery: root.move-is-winre-recovery;
+        can-submit: root.move-can-submit;
+        validation-message: root.move-validation-message;
+        before-text <=> root.move-before-text;
+        size-text <=> root.move-size-text;
+        after-text <=> root.move-after-text;
         close-clicked => { root.active-dialog = ActiveDialog.none; }
     }
 }

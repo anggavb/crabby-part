@@ -1,0 +1,426 @@
+import { AlertBanner } from "components/alert_banner.slint";
+import { BadgePill } from "components/badge_pill.slint";
+import { ButtonDefault, ButtonPrimary } from "components/button.slint";
+import { NumberBox } from "components/number_box.slint";
+import { AlertVariant, Theme } from "theme.slint";
+
+export struct MergeCandidateRow {
+    label: string,
+    meta: string,
+    checked: bool,
+    disabled: bool,
+    disabled-reason: string,
+}
+
+export component MergeDialog inherits Rectangle {
+    in property <string> target-summary;
+    in property <[MergeCandidateRow]> candidates: [];
+    in property <bool> space-ok: true;
+    in property <string> space-check-detail;
+    in property <bool> can-auto-extend: false;
+    in-out property <bool> auto-extend-enabled: false;
+    in property <string> auto-extend-hint;
+    in-out property <string> folder-name;
+    in property <string> drive-letter-notice;
+    in property <string> final-preview-label;
+    in property <string> transfer-estimate-label;
+    in property <[string]> failed-files: [];
+    in property <bool> can-submit: false;
+    in property <string> validation-message;
+
+    callback toggle-candidate(int);
+    callback folder-name-edited(string);
+    callback auto-extend-toggled(bool);
+    callback export-failed-files-clicked;
+    callback add-to-queue-clicked;
+    callback close-clicked;
+
+    background: #0F172A66;
+
+    TouchArea {
+        clicked => { root.close-clicked(); }
+    }
+
+    Rectangle {
+        width: 600px;
+        height: min(parent.height - 40px, dialog-layout.preferred-height);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.card;
+        border-radius: Theme.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border-default;
+        clip: true;
+
+        TouchArea {}
+
+        dialog-layout := VerticalLayout {
+            Rectangle {
+                height: 52px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-5;
+                    padding-right: Theme.space-5;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: start;
+
+                        Text {
+                            text: root.failed-files.length > 0
+                                ? @tr("Merge Canceled — Validation Failed")
+                                : @tr("Merge Partitions & Unallocated");
+                            color: Theme.text-primary;
+                            font-size: Theme.font-size-dialog-title;
+                            font-weight: Theme.weight-bold;
+                            vertical-alignment: center;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            BadgePill {
+                                text: root.failed-files.length > 0 ? @tr("F-04 · Error") : @tr("F-04");
+                                bg-color: root.failed-files.length > 0 ? Theme.danger-soft : Theme.muted;
+                                fg-color: root.failed-files.length > 0 ? Theme.danger : Theme.text-secondary;
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        Rectangle {
+                            width: 28px;
+                            height: 28px;
+                            border-radius: Theme.radius-sm;
+                            background: close-touch.has-hover ? Theme.muted : transparent;
+                            accessible-role: button;
+                            accessible-label: @tr("Close dialog");
+
+                            Text {
+                                text: "×";
+                                color: Theme.text-muted;
+                                font-size: 18px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            close-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.close-clicked(); }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    y: parent.height - 1px;
+                    width: parent.width;
+                    height: 1px;
+                    background: Theme.border-default;
+                }
+            }
+
+            Flickable {
+                vertical-stretch: 1;
+                content-height: body-layout.preferred-height;
+
+                body-layout := VerticalLayout {
+                    padding: Theme.space-5;
+                    spacing: Theme.space-3;
+
+                    // 1. Target partition
+                    VerticalLayout {
+                        spacing: Theme.space-1;
+
+                        Text {
+                            text: @tr("1. Target partition (NTFS — system C: allowed)");
+                            color: Theme.text-secondary;
+                            font-size: Theme.font-size-small;
+                            font-weight: Theme.weight-semibold;
+                        }
+
+                        Rectangle {
+                            min-height: 36px;
+                            border-radius: Theme.radius-md;
+                            border-width: 1px;
+                            border-color: Theme.mint-action;
+                            background: Theme.mint-soft;
+
+                            HorizontalLayout {
+                                padding-left: Theme.space-3;
+                                padding-right: Theme.space-3;
+
+                                Text {
+                                    text: root.target-summary;
+                                    color: Theme.text-primary;
+                                    font-family: Theme.font-mono;
+                                    font-size: Theme.font-size-mono;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                    }
+
+                    // 2. Checklist of items on the same disk
+                    VerticalLayout {
+                        spacing: Theme.space-1;
+
+                        Text {
+                            text: @tr("2. Select items on the same disk to merge into target");
+                            color: Theme.text-secondary;
+                            font-size: Theme.font-size-small;
+                            font-weight: Theme.weight-semibold;
+                        }
+
+                        for item[idx] in root.candidates: Rectangle {
+                            min-height: 36px;
+                            border-radius: Theme.radius-md;
+                            border-width: 1px;
+                            border-color: item.disabled ? Theme.border-default : (item.checked ? Theme.lavender-action : Theme.border-strong);
+                            background: item.disabled ? Theme.muted : (item.checked ? Theme.lavender-soft : Theme.card);
+                            accessible-role: checkbox;
+                            accessible-label: item.label;
+                            accessible-checked: item.checked;
+                            accessible-enabled: !item.disabled;
+
+                            HorizontalLayout {
+                                padding-left: Theme.space-3;
+                                padding-right: Theme.space-3;
+                                spacing: Theme.space-2;
+
+                                VerticalLayout {
+                                    alignment: center;
+
+                                    Rectangle {
+                                        width: 18px;
+                                        height: 18px;
+                                        border-radius: Theme.radius-xs;
+                                        border-width: 1px;
+                                        border-color: item.disabled ? Theme.border-strong : (item.checked ? Theme.lavender-action : Theme.border-strong);
+                                        background: item.checked ? Theme.lavender-action : Theme.card;
+
+                                        if item.checked: Text {
+                                            text: "✓";
+                                            color: Theme.text-on-accent;
+                                            font-size: 11px;
+                                            font-weight: Theme.weight-bold;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: item.label;
+                                    color: item.disabled ? Theme.text-muted : Theme.text-primary;
+                                    font-size: Theme.font-size-body;
+                                    font-weight: Theme.weight-semibold;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+
+                                Text {
+                                    text: item.disabled && item.disabled-reason != "" ? item.disabled-reason : item.meta;
+                                    color: Theme.text-secondary;
+                                    font-family: Theme.font-mono;
+                                    font-size: Theme.font-size-small;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                    horizontal-alignment: right;
+                                    overflow: elide;
+                                }
+                            }
+
+                            if !item.disabled: TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.toggle-candidate(idx); }
+                            }
+                        }
+                    }
+
+                    // Space check banner (#484 passed / #1132 shortage)
+                    if root.space-ok && root.space-check-detail != "": AlertBanner {
+                        variant: AlertVariant.success;
+                        title: @tr("Free space check: PASSED");
+                        message: root.space-check-detail;
+                    }
+
+                    if !root.space-ok: VerticalLayout {
+                        spacing: Theme.space-2;
+
+                        AlertBanner {
+                            variant: AlertVariant.danger;
+                            title: @tr("Target free space is insufficient");
+                            message: root.space-check-detail;
+                        }
+
+                        if root.can-auto-extend: ButtonDefault {
+                            text: root.auto-extend-enabled
+                                ? @tr("✓ Auto-extend target first enabled")
+                                : (root.auto-extend-hint == ""
+                                    ? @tr("Suggestion: Auto-extend target with available unallocated space first")
+                                    : root.auto-extend-hint);
+                            clicked => {
+                                root.auto-extend-enabled = !root.auto-extend-enabled;
+                                root.auto-extend-toggled(root.auto-extend-enabled);
+                            }
+                        }
+                    }
+
+                    // Failed files panel (#1132, FR-MRG-6)
+                    if root.failed-files.length > 0: Rectangle {
+                        background: Theme.danger-soft;
+                        border-radius: Theme.radius-md;
+                        border-width: 1px;
+                        border-color: Theme.danger-border;
+
+                        VerticalLayout {
+                            padding: Theme.space-3;
+                            spacing: Theme.space-1;
+
+                            Text {
+                                text: @tr("Merge stopped before deleting source partition (FR-MRG-6)");
+                                color: Theme.danger;
+                                font-size: Theme.font-size-small;
+                                font-weight: Theme.weight-bold;
+                            }
+
+                            Text {
+                                text: @tr("The source partition remains 100% intact. Review the failed files below:");
+                                color: Theme.danger;
+                                font-size: Theme.font-size-small;
+                            }
+
+                            for file in root.failed-files: Text {
+                                text: file;
+                                color: Theme.text-primary;
+                                font-family: Theme.font-mono;
+                                font-size: Theme.font-size-mono;
+                                overflow: elide;
+                            }
+                        }
+                    }
+
+                    // 3. Destination folder name
+                    VerticalLayout {
+                        spacing: Theme.space-1;
+
+                        Text {
+                            text: @tr("3. Destination folder name on target partition");
+                            color: Theme.text-secondary;
+                            font-size: Theme.font-size-small;
+                            font-weight: Theme.weight-semibold;
+                        }
+
+                        NumberBox {
+                            value <=> root.folder-name;
+                            unit: "";
+                            accessible-name: @tr("Merge destination folder name");
+                            edited(text) => { root.folder-name-edited(text); }
+                        }
+
+                        Text {
+                            text: root.drive-letter-notice == ""
+                                ? @tr("The source drive letter will be removed. Existing shortcuts referencing it are not updated automatically.")
+                                : root.drive-letter-notice;
+                            color: Theme.text-muted;
+                            font-size: Theme.font-size-small;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    // Final layout preview strip
+                    if root.final-preview-label != "": Rectangle {
+                        background: Theme.subtle;
+                        border-radius: Theme.radius-md;
+                        border-width: 1px;
+                        border-color: Theme.border-default;
+
+                        VerticalLayout {
+                            padding: Theme.space-3;
+                            spacing: Theme.space-1;
+
+                            Text {
+                                text: root.final-preview-label;
+                                color: Theme.text-primary;
+                                font-size: Theme.font-size-body;
+                                font-weight: Theme.weight-bold;
+                            }
+
+                            if root.transfer-estimate-label != "": Text {
+                                text: root.transfer-estimate-label;
+                                color: Theme.text-secondary;
+                                font-family: Theme.font-mono;
+                                font-size: Theme.font-size-small;
+                            }
+                        }
+                    }
+
+                    if root.validation-message != "" && root.space-ok: AlertBanner {
+                        variant: AlertVariant.danger;
+                        title: root.validation-message;
+                        message: "";
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.border-default;
+            }
+
+            Rectangle {
+                height: 60px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-5;
+                    padding-right: Theme.space-5;
+                    spacing: Theme.space-2;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+
+                        if root.failed-files.length > 0: VerticalLayout {
+                            alignment: center;
+
+                            ButtonDefault {
+                                text: @tr("Export Failed File List");
+                                clicked => { root.export-failed-files-clicked(); }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            ButtonDefault {
+                                text: @tr("Cancel");
+                                clicked => { root.close-clicked(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            ButtonPrimary {
+                                text: @tr("Add to Queue");
+                                enabled: root.can-submit;
+                                clicked => { root.add-to-queue-clicked(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
