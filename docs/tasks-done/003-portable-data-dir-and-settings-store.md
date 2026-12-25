@@ -13,11 +13,11 @@
 Menerapkan resolusi direktori data **mode portable** dan penyimpanan pengaturan lokal (JSON) yang dapat dipakai ulang oleh `pm-gui`, `pm-cli`, dan `pm-engine`.
 
 ## Ruang Lingkup
-- [ ] Buat modul resolusi `AppPaths`:
+- [x] Buat modul resolusi `AppPaths`:
   - Utama: `<dir CrabbyPart.exe>/data/` bila folder *writable* (uji tulis + hapus berkas probe kecil).
   - Fallback: `%LOCALAPPDATA%\CrabbyPart\` bila dijalankan dari lokasi *read-only*.
-- [ ] Siapkan subdirektori standar: `logs/`, `backups/`, `crash-reports/`, `config/`.
-- [ ] Definisikan struct `AppSettings` (`serde`):
+- [x] Siapkan subdirektori standar: `logs/`, `backups/`, `crash-reports/`, `config/`.
+- [x] Definisikan struct `AppSettings` (`serde`):
   - `language` (`System` | `Id` | `En`)
   - `unit_mode` (`Binary` | `Decimal`)
   - `alignment_bytes` (default `1 MiB`)
@@ -27,8 +27,8 @@ Menerapkan resolusi direktori data **mode portable** dan penyimpanan pengaturan 
   - `merge_margin_percent` (default `5`) & `merge_margin_min_bytes` (default `1 GiB`)
   - `staging_dir_override` (`Option<PathBuf>`, default `None` / otomatis)
   - `run_online_first` (default `false`)
-- [ ] Load/save atomik (tulis file sementara + rename) dengan fallback aman ke nilai default bila berkas corrupt.
-- [ ] Unit test untuk *writable probe*, fallback path, round-trip JSON, dan pemulihan config corrupt.
+- [x] Load/save atomik (tulis file sementara + rename) dengan fallback aman ke nilai default bila berkas corrupt.
+- [x] Unit test untuk *writable probe*, fallback path, round-trip JSON, dan pemulihan config corrupt.
 
 ## Di Luar Lingkup
 - Tampilan GUI dialog Pengaturan (dikerjakan di task `015`).
