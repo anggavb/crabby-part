@@ -29,4 +29,13 @@ export struct LayoutBlockItem {
     tooltip-reason: string,
     blocked: bool,
     blocker-hint: string,
+    change-badge: string,
+}
+
+export struct PendingOpCardItem {
+    index: int,
+    summary: string,
+    detail: string,
+    mode-badge: string,
+    invalid: bool,
 }

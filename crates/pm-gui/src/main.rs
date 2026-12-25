@@ -4,6 +4,7 @@ mod apply_ui;
 mod crash_watch;
 mod disk_view_ui;
 mod merge_move_ui;
+mod queue_ui;
 mod settings_ui;
 mod shrink_extend_ui;
 
@@ -13,19 +14,33 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use apply_ui::{
+    FingerprintCheckResult, build_apply_summary, can_run_plan, format_duration_estimate,
+};
 use disk_view_ui::{
-    DiskBlockerKind, LayoutItemView, build_disk_cards, build_layout_views, build_partition_detail,
-    detect_disk_blocker,
+    DiskBlockerKind, LayoutItemView, build_disk_cards, build_partition_detail, detect_disk_blocker,
+    format_size,
+};
+use merge_move_ui::{
+    MoveResizeDragHandle, MoveResizeState, build_merge_operation, build_move_resize_operation,
+    evaluate_merge,
 };
 use pm_engine::{
     AppPaths, AppSettings, IssueContext, IssueReport, Language, LogLevel, LogRingBuffer,
-    ReportKind, UnitMode,
+    MergeHashMode, ReportKind, UnitMode,
 };
+use pm_model::{DiskLayout, LayoutItem, PartitionInfo, evaluate_partition_capabilities};
+use pm_planner::{CompileOptions, ExecutionMode, HashMode, PlannerConfig, UnallocatedRange};
 use pm_platform::{BitLockerProbeState, EnumeratedDisk, HotPlugWatcher, StorageEvent};
+use queue_ui::{QueueController, adjacent_unallocated};
 use settings_ui::{
     SettingsDraft, alignment_to_index, apply_settings_draft, data_location_label,
     language_to_index, merge_hash_to_index, move_chunk_to_index, resolve_language,
     unit_mode_to_index,
+};
+use shrink_extend_ui::{
+    ShrinkEstimateInput, SpacePlacement, build_extend_operation, build_shrink_operation,
+    bytes_to_slider, evaluate_extend, evaluate_shrink, parse_size_input, slider_to_bytes,
 };
 use slint::{ModelRc, VecModel};
 
@@ -40,6 +55,54 @@ enum WorkerCmd {
     Refresh,
 }
 
+#[derive(Clone)]
+struct ShrinkSession {
+    disk_number: u32,
+    layout: DiskLayout,
+    part: PartitionInfo,
+    new_size: u64,
+    placement: SpacePlacement,
+    split_before: Option<u64>,
+}
+
+#[derive(Clone)]
+struct ExtendSession {
+    disk_number: u32,
+    layout: DiskLayout,
+    part: PartitionInfo,
+    new_size: u64,
+    max_bytes: u64,
+}
+
+#[derive(Clone)]
+struct MergeCandidateMeta {
+    unalloc: Option<UnallocatedRange>,
+    part: Option<PartitionInfo>,
+    label: String,
+    meta: String,
+    checked: bool,
+    disabled: bool,
+    disabled_reason: String,
+}
+
+#[derive(Clone)]
+struct MergeSession {
+    disk_number: u32,
+    layout: DiskLayout,
+    target: PartitionInfo,
+    candidates: Vec<MergeCandidateMeta>,
+    folder_override: Option<String>,
+    auto_extend: bool,
+}
+
+#[derive(Clone)]
+struct MoveSession {
+    disk_number: u32,
+    layout: DiskLayout,
+    part: PartitionInfo,
+    state: MoveResizeState,
+}
+
 struct AppState {
     paths: Option<AppPaths>,
     settings: AppSettings,
@@ -50,7 +113,16 @@ struct AppState {
     selected_disk: Option<usize>,
     selected_item: Option<usize>,
     current_layout_views: Vec<LayoutItemView>,
+    queue: QueueController,
+    shrink_session: Option<ShrinkSession>,
+    extend_session: Option<ExtendSession>,
+    merge_session: Option<MergeSession>,
+    move_session: Option<MoveSession>,
     worker_tx: mpsc::Sender<WorkerCmd>,
+}
+
+thread_local! {
+    static UI_STATE: RefCell<Option<Rc<RefCell<AppState>>>> = const { RefCell::new(None) };
 }
 
 fn main() -> Result<(), slint::PlatformError> {
@@ -89,6 +161,11 @@ fn main() -> Result<(), slint::PlatformError> {
         selected_disk: None,
         selected_item: None,
         current_layout_views: Vec::new(),
+        queue: QueueController::new(),
+        shrink_session: None,
+        extend_session: None,
+        merge_session: None,
+        move_session: None,
         worker_tx: worker_tx.clone(),
     }));
 
@@ -117,6 +194,7 @@ fn main() -> Result<(), slint::PlatformError> {
 
     wire_language_and_links(&window, Rc::clone(&state));
     wire_disk_workspace(&window, Rc::clone(&state));
+    wire_queue_and_m2_dialogs(&window, Rc::clone(&state));
     wire_settings_dialog(&window, Rc::clone(&state));
     wire_logs_dialog(&window, Rc::clone(&state));
     wire_crash_report_dialog(&window, Rc::clone(&state));
@@ -127,12 +205,53 @@ fn main() -> Result<(), slint::PlatformError> {
     window.run()
 }
 
+fn planner_config(settings: &AppSettings) -> PlannerConfig {
+    PlannerConfig {
+        alignment_bytes: settings.alignment_bytes,
+        merge_margin_percent: u64::from(settings.merge_margin_percent),
+        merge_margin_min_bytes: settings.merge_margin_min_bytes,
+        allow_auto_extend_for_merge: true,
+        allow_preos_shrink_min: true,
+        ..PlannerConfig::default()
+    }
+}
+
+fn compile_options(settings: &AppSettings) -> CompileOptions {
+    CompileOptions {
+        run_online_first: settings.run_online_first,
+        merge_hash_mode: match settings.merge_hash_mode {
+            MergeHashMode::Full => HashMode::Full,
+            MergeHashMode::Sample => HashMode::Sampling,
+        },
+        ..CompileOptions::default()
+    }
+}
+
+fn selected_base_and_effective_part(st: &AppState) -> Option<(DiskLayout, usize, PartitionInfo)> {
+    let disk_idx = st.selected_disk?;
+    let entry = st.disks.get(disk_idx)?;
+    let item_idx = st.selected_item?;
+    let eff = st.queue.effective_layout(&entry.layout);
+    let part = match eff.items.get(item_idx)? {
+        LayoutItem::Partition(p) => p.clone(),
+        LayoutItem::Unallocated { .. } => return None,
+    };
+    Some((entry.layout.clone(), item_idx, part))
+}
+
+fn part_title(part: &PartitionInfo) -> String {
+    part.drive_letter()
+        .map(|c| format!("{c}: {}", part.label.as_deref().unwrap_or("Partition")))
+        .or_else(|| part.label.clone())
+        .or_else(|| part.gpt_name.clone())
+        .unwrap_or_else(|| "Partition".to_owned())
+}
+
 fn start_enumeration_worker(
     weak: slint::Weak<MainWindow>,
     worker_rx: mpsc::Receiver<WorkerCmd>,
     worker_tx: mpsc::Sender<WorkerCmd>,
 ) -> Option<HotPlugWatcher> {
-    // Spawn read-only enumeration thread (initial scan + on-demand Refresh / Hot-Plug).
     let weak_worker = weak.clone();
     thread::spawn(move || {
         loop {
@@ -214,10 +333,6 @@ fn start_enumeration_worker(
             None
         }
     }
-}
-
-thread_local! {
-    static UI_STATE: RefCell<Option<Rc<RefCell<AppState>>>> = const { RefCell::new(None) };
 }
 
 fn wire_disk_workspace(window: &MainWindow, state: Rc<RefCell<AppState>>) {
@@ -305,8 +420,9 @@ fn wire_disk_workspace(window: &MainWindow, state: Rc<RefCell<AppState>>) {
             let Some(entry) = st.disks.get(disk_idx) else {
                 return;
             };
+            let eff = st.queue.effective_layout(&entry.layout);
             if let Some(detail) =
-                build_partition_detail(&entry.layout, idx.max(0) as usize, st.settings.unit_mode)
+                build_partition_detail(&eff, idx.max(0) as usize, st.settings.unit_mode)
             {
                 win.set_detail_data(PartitionDetailData {
                     title: detail.title.into(),
@@ -322,11 +438,879 @@ fn wire_disk_workspace(window: &MainWindow, state: Rc<RefCell<AppState>>) {
     }
 
     {
+        let weak = window.as_weak();
         let state = Rc::clone(&state);
         window.on_refresh_disks(move || {
-            let _ = state.borrow().worker_tx.send(WorkerCmd::Refresh);
+            let st = state.borrow();
+            if st.queue.needs_refresh_confirmation() {
+                if let Some(win) = weak.upgrade() {
+                    win.set_active_dialog(ActiveDialog::RefreshConfirm);
+                }
+            } else {
+                let _ = st.worker_tx.send(WorkerCmd::Refresh);
+            }
         });
     }
+
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_confirm_refresh_clicked(move || {
+            let mut st = state.borrow_mut();
+            st.queue.clear();
+            let tx = st.worker_tx.clone();
+            if let Some(win) = weak.upgrade() {
+                win.set_active_dialog(ActiveDialog::None);
+                refresh_disk_models(&win, &mut st);
+            }
+            let _ = tx.send(WorkerCmd::Refresh);
+        });
+    }
+}
+
+fn wire_queue_and_m2_dialogs(window: &MainWindow, state: Rc<RefCell<AppState>>) {
+    // Queue Undo / Redo / Remove / Clear
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_undo_clicked(move || {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            st.queue.undo();
+            refresh_disk_models(&win, &mut st);
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_redo_clicked(move || {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            st.queue.redo();
+            refresh_disk_models(&win, &mut st);
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_remove_pending_op(move |idx| {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            st.queue.remove_at(idx.max(0) as usize);
+            refresh_disk_models(&win, &mut st);
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_clear_queue_clicked(move || {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            st.queue.clear();
+            refresh_disk_models(&win, &mut st);
+        });
+    }
+
+    // Shrink Dialog
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_open_shrink(move || {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let Some((base_layout, _idx, part)) = selected_base_and_effective_part(&st) else {
+                return;
+            };
+            let initial_new = part
+                .size_bytes
+                .saturating_sub(part.free_bytes.unwrap_or(0) / 2);
+            let session = ShrinkSession {
+                disk_number: base_layout.disk.number,
+                layout: base_layout,
+                part,
+                new_size: initial_new,
+                placement: SpacePlacement::Right,
+                split_before: None,
+            };
+            sync_shrink_to_window(&win, &session, &st.settings);
+            st.shrink_session = Some(session);
+            win.set_active_dialog(ActiveDialog::Shrink);
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_shrink_slider_changed(move |frac| {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let settings = st.settings.clone();
+            if let Some(session) = &mut st.shrink_session {
+                let min = session
+                    .part
+                    .used_bytes
+                    .unwrap_or(0)
+                    .min(session.part.size_bytes);
+                session.new_size =
+                    slider_to_bytes(frac, min, session.part.size_bytes, settings.alignment_bytes);
+                sync_shrink_to_window(&win, session, &settings);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_shrink_size_edited(move |text| {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let settings = st.settings.clone();
+            if let Some(session) = &mut st.shrink_session
+                && let Some(bytes) = parse_size_input(text.as_str(), settings.unit_mode)
+            {
+                session.new_size = bytes;
+                sync_shrink_to_window(&win, session, &settings);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_shrink_placement_changed(move |idx| {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let settings = st.settings.clone();
+            if let Some(session) = &mut st.shrink_session {
+                session.placement = SpacePlacement::from_index(idx);
+                sync_shrink_to_window(&win, session, &settings);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_shrink_split_before_edited(move |text| {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let settings = st.settings.clone();
+            if let Some(session) = &mut st.shrink_session {
+                session.split_before = parse_size_input(text.as_str(), settings.unit_mode);
+                sync_shrink_to_window(&win, session, &settings);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_shrink_add_to_queue(move || {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let Some(session) = st.shrink_session.clone() else {
+                return;
+            };
+            if let Ok(preview) = evaluate_shrink(
+                &session.part,
+                &ShrinkEstimateInput::default(),
+                st.settings.alignment_bytes,
+                session.new_size,
+                session.placement,
+                session.split_before,
+            ) && let Ok(op) =
+                build_shrink_operation(session.disk_number, &session.part, &preview)
+            {
+                let cfg = planner_config(&st.settings);
+                match st.queue.push_operation(&session.layout, cfg, op) {
+                    Ok(()) => {
+                        win.set_active_dialog(ActiveDialog::None);
+                        refresh_disk_models(&win, &mut st);
+                    }
+                    Err(err) => win.set_shrink_validation_message(err.to_string().into()),
+                }
+            }
+        });
+    }
+
+    // Extend Dialog
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_open_extend(move || {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let Some((base_layout, _idx, part)) = selected_base_and_effective_part(&st) else {
+                return;
+            };
+            let eff = st.queue.effective_layout(&base_layout);
+            let max_bytes = pm_planner::compute_max_extend_size(
+                &eff.disk,
+                &part,
+                &eff,
+                st.settings.alignment_bytes,
+                None,
+            )
+            .unwrap_or(part.size_bytes);
+            let session = ExtendSession {
+                disk_number: base_layout.disk.number,
+                layout: base_layout,
+                new_size: max_bytes,
+                part,
+                max_bytes,
+            };
+            sync_extend_to_window(
+                &win,
+                &session,
+                &st.queue.effective_layout(&session.layout),
+                &st.settings,
+            );
+            st.extend_session = Some(session);
+            win.set_active_dialog(ActiveDialog::Extend);
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_extend_slider_changed(move |frac| {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let settings = st.settings.clone();
+            if let Some(session) = st.extend_session.clone() {
+                let mut next = session;
+                next.new_size = slider_to_bytes(
+                    frac,
+                    next.part.size_bytes,
+                    next.max_bytes,
+                    settings.alignment_bytes,
+                );
+                let eff = st.queue.effective_layout(&next.layout);
+                sync_extend_to_window(&win, &next, &eff, &settings);
+                st.extend_session = Some(next);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_extend_size_edited(move |text| {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let settings = st.settings.clone();
+            if let Some(mut session) = st.extend_session.clone()
+                && let Some(bytes) = parse_size_input(text.as_str(), settings.unit_mode)
+            {
+                session.new_size = bytes;
+                let eff = st.queue.effective_layout(&session.layout);
+                sync_extend_to_window(&win, &session, &eff, &settings);
+                st.extend_session = Some(session);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_extend_add_to_queue(move || {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let Some(session) = st.extend_session.clone() else {
+                return;
+            };
+            let eff = st.queue.effective_layout(&session.layout);
+            if let Ok(preview) = evaluate_extend(
+                &eff.disk,
+                &session.part,
+                &eff,
+                st.settings.alignment_bytes,
+                None,
+                session.new_size,
+            ) && let Ok(op) =
+                build_extend_operation(session.disk_number, &session.part, &preview)
+            {
+                let cfg = planner_config(&st.settings);
+                match st.queue.push_operation(&session.layout, cfg, op) {
+                    Ok(()) => {
+                        win.set_active_dialog(ActiveDialog::None);
+                        refresh_disk_models(&win, &mut st);
+                    }
+                    Err(err) => win.set_extend_validation_message(err.to_string().into()),
+                }
+            }
+        });
+    }
+
+    // Merge Dialog
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_open_merge(move || {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let Some((base_layout, _idx, target)) = selected_base_and_effective_part(&st) else {
+                return;
+            };
+            let eff = st.queue.effective_layout(&base_layout);
+            let mut candidates = Vec::new();
+            for item in &eff.items {
+                match item {
+                    LayoutItem::Unallocated { start, length } => {
+                        candidates.push(MergeCandidateMeta {
+                            unalloc: Some(UnallocatedRange {
+                                start: *start,
+                                length: *length,
+                            }),
+                            part: None,
+                            label: "Unallocated".to_owned(),
+                            meta: format_size(*length, st.settings.unit_mode),
+                            checked: false,
+                            disabled: false,
+                            disabled_reason: String::new(),
+                        })
+                    }
+                    LayoutItem::Partition(p) if p.start_bytes != target.start_bytes => {
+                        let caps = evaluate_partition_capabilities(&eff.disk, p, &eff);
+                        let disabled = !caps.can_merge_as_source;
+                        let reason = caps
+                            .blockers
+                            .first()
+                            .map(|b| b.code().to_owned())
+                            .unwrap_or_default();
+                        candidates.push(MergeCandidateMeta {
+                            unalloc: None,
+                            part: Some(p.clone()),
+                            label: part_title(p),
+                            meta: format_size(p.size_bytes, st.settings.unit_mode),
+                            checked: false,
+                            disabled,
+                            disabled_reason: reason,
+                        });
+                    }
+                    _ => {}
+                }
+            }
+            let session = MergeSession {
+                disk_number: base_layout.disk.number,
+                layout: base_layout,
+                target,
+                candidates,
+                folder_override: None,
+                auto_extend: false,
+            };
+            sync_merge_to_window(&win, &session, &eff, &st.settings);
+            st.merge_session = Some(session);
+            win.set_active_dialog(ActiveDialog::Merge);
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_merge_toggle_candidate(move |idx| {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let settings = st.settings.clone();
+            if let Some(mut session) = st.merge_session.clone() {
+                if let Some(c) = session.candidates.get_mut(idx.max(0) as usize)
+                    && !c.disabled
+                {
+                    c.checked = !c.checked;
+                }
+                let eff = st.queue.effective_layout(&session.layout);
+                sync_merge_to_window(&win, &session, &eff, &settings);
+                st.merge_session = Some(session);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_merge_folder_edited(move |text| {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let settings = st.settings.clone();
+            if let Some(mut session) = st.merge_session.clone() {
+                session.folder_override = Some(text.to_string());
+                let eff = st.queue.effective_layout(&session.layout);
+                sync_merge_to_window(&win, &session, &eff, &settings);
+                st.merge_session = Some(session);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_merge_auto_extend_toggled(move |enabled| {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let settings = st.settings.clone();
+            if let Some(mut session) = st.merge_session.clone() {
+                session.auto_extend = enabled;
+                let eff = st.queue.effective_layout(&session.layout);
+                sync_merge_to_window(&win, &session, &eff, &settings);
+                st.merge_session = Some(session);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_merge_add_to_queue(move || {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let Some(session) = st.merge_session.clone() else {
+                return;
+            };
+            let eff = st.queue.effective_layout(&session.layout);
+            let unallocs: Vec<UnallocatedRange> = session
+                .candidates
+                .iter()
+                .filter(|c| c.checked)
+                .filter_map(|c| c.unalloc)
+                .collect();
+            let src_part = session
+                .candidates
+                .iter()
+                .filter(|c| c.checked)
+                .find_map(|c| c.part.clone());
+            let cfg = planner_config(&st.settings);
+            let preview = evaluate_merge(
+                &eff.disk,
+                &eff,
+                &session.target,
+                &unallocs,
+                src_part.as_ref(),
+                session.folder_override.as_deref(),
+                &cfg,
+                session.auto_extend,
+            );
+            if let Ok(op) = build_merge_operation(
+                session.disk_number,
+                &session.target,
+                unallocs,
+                src_part.as_ref(),
+                &preview,
+            ) {
+                match st.queue.push_operation(&session.layout, cfg, op) {
+                    Ok(()) => {
+                        win.set_active_dialog(ActiveDialog::None);
+                        refresh_disk_models(&win, &mut st);
+                    }
+                    Err(err) => win.set_merge_validation_message(err.to_string().into()),
+                }
+            }
+        });
+    }
+
+    // Move / Resize Dialog
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_open_move_resize(move || {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let Some((base_layout, idx, part)) = selected_base_and_effective_part(&st) else {
+                return;
+            };
+            let eff = st.queue.effective_layout(&base_layout);
+            let (left, right) = adjacent_unallocated(&eff, idx);
+            let min_size = part.used_bytes.unwrap_or(0).min(part.size_bytes);
+            let mr_state = MoveResizeState::new(
+                &eff.disk,
+                &part,
+                left,
+                right,
+                st.settings.alignment_bytes,
+                min_size,
+            );
+            let session = MoveSession {
+                disk_number: base_layout.disk.number,
+                layout: base_layout,
+                part,
+                state: mr_state,
+            };
+            sync_move_to_window(&win, &session, &st.settings);
+            st.move_session = Some(session);
+            win.set_active_dialog(ActiveDialog::MoveResize);
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_move_drag_delta(move |handle_idx, frac| {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let settings = st.settings.clone();
+            if let Some(session) = &mut st.move_session {
+                let handle = match handle_idx {
+                    1 => MoveResizeDragHandle::ResizeLeft,
+                    2 => MoveResizeDragHandle::ResizeRight,
+                    _ => MoveResizeDragHandle::MoveWhole,
+                };
+                session.state.apply_drag_delta(handle, frac);
+                sync_move_to_window(&win, session, &settings);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_move_inputs_edited(move |b, s, a| {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let settings = st.settings.clone();
+            if let Some(session) = &mut st.move_session
+                && let (Some(bv), Some(sv), Some(av)) = (
+                    parse_size_input(b.as_str(), settings.unit_mode),
+                    parse_size_input(s.as_str(), settings.unit_mode),
+                    parse_size_input(a.as_str(), settings.unit_mode),
+                )
+            {
+                match session.state.apply_three_inputs(bv, sv, av) {
+                    Ok(()) => win.set_move_validation_message("".into()),
+                    Err(code) => win.set_move_validation_message(code.into()),
+                }
+                sync_move_to_window(&win, session, &settings);
+            }
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_move_add_to_queue(move || {
+            let Some(win) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            let Some(session) = st.move_session.clone() else {
+                return;
+            };
+            if let Ok(op) =
+                build_move_resize_operation(session.disk_number, &session.part, &session.state)
+            {
+                let cfg = planner_config(&st.settings);
+                match st.queue.push_operation(&session.layout, cfg, op) {
+                    Ok(()) => {
+                        win.set_active_dialog(ActiveDialog::None);
+                        refresh_disk_models(&win, &mut st);
+                    }
+                    Err(err) => win.set_move_validation_message(err.to_string().into()),
+                }
+            }
+        });
+    }
+
+    // Apply & Fingerprint Mismatch Dialogs
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_open_apply(move || {
+            let Some(win) = weak.upgrade() else { return };
+            let st = state.borrow();
+            let Some(plan) = st.queue.compile(compile_options(&st.settings)) else {
+                return;
+            };
+            let summary =
+                build_apply_summary(&plan, st.settings.unit_mode, st.queue.pending_count());
+            let prim_rows: Vec<ApplyPrimitiveRow> = summary
+                .primitives
+                .iter()
+                .map(|p| ApplyPrimitiveRow {
+                    step: p.step.clone().into(),
+                    summary: p.summary.clone().into(),
+                    tag: p.tag.into(),
+                })
+                .collect();
+            let warnings: Vec<slint::SharedString> =
+                summary.warning_codes.iter().map(|c| (*c).into()).collect();
+            win.set_apply_operation_count(summary.operation_count as i32);
+            win.set_apply_is_preos(summary.is_preos);
+            win.set_apply_primitives(ModelRc::new(VecModel::from(prim_rows)));
+            win.set_apply_data_moved_label(
+                format_size(summary.bytes_moved, st.settings.unit_mode).into(),
+            );
+            win.set_apply_data_copied_label(
+                format_size(summary.bytes_copied, st.settings.unit_mode).into(),
+            );
+            win.set_apply_estimated_duration_label(
+                format_duration_estimate(summary.estimated_duration_secs).into(),
+            );
+            win.set_apply_active_warnings(ModelRc::new(VecModel::from(warnings)));
+            win.set_apply_has_high_risk(summary.has_high_risk);
+            win.set_apply_backup_confirmed(false);
+            win.set_active_dialog(ActiveDialog::Apply);
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_apply_run_plan(move || {
+            let Some(win) = weak.upgrade() else { return };
+            let st = state.borrow();
+            let Some(plan) = st.queue.compile(compile_options(&st.settings)) else {
+                return;
+            };
+            let summary =
+                build_apply_summary(&plan, st.settings.unit_mode, st.queue.pending_count());
+            if !can_run_plan(&summary, win.get_apply_backup_confirmed()) {
+                return;
+            }
+            if let Some(target_disk) = st.queue.active_disk_number()
+                && let Some(live) = st
+                    .disks
+                    .iter()
+                    .find(|d| d.layout.disk.number == target_disk)
+                && let Some(FingerprintCheckResult::Mismatched {
+                    planned_hex,
+                    current_hex,
+                    rows,
+                }) = st
+                    .queue
+                    .verify_fingerprint_against(&live.layout, st.settings.unit_mode)
+            {
+                let diff_items: Vec<FingerprintDiffItem> = rows
+                    .into_iter()
+                    .map(|r| FingerprintDiffItem {
+                        parameter: r.parameter.into(),
+                        planned: r.planned.into(),
+                        current: r.current.into(),
+                        matches: r.matches,
+                    })
+                    .collect();
+                win.set_mismatch_planned_fingerprint(planned_hex.into());
+                win.set_mismatch_current_fingerprint(current_hex.into());
+                win.set_mismatch_diff_rows(ModelRc::new(VecModel::from(diff_items)));
+                win.set_active_dialog(ActiveDialog::FingerprintMismatch);
+                return;
+            }
+            win.set_active_dialog(ActiveDialog::None);
+            win.set_status_text("Plan verified (execution engine arrives in M3–M6)".into());
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_mismatch_reload_disk(move || {
+            let mut st = state.borrow_mut();
+            st.queue.clear();
+            let tx = st.worker_tx.clone();
+            if let Some(win) = weak.upgrade() {
+                win.set_active_dialog(ActiveDialog::None);
+                refresh_disk_models(&win, &mut st);
+            }
+            let _ = tx.send(WorkerCmd::Refresh);
+        });
+    }
+    {
+        let weak = window.as_weak();
+        let state = Rc::clone(&state);
+        window.on_mismatch_clear_queue(move || {
+            let mut st = state.borrow_mut();
+            st.queue.clear();
+            if let Some(win) = weak.upgrade() {
+                win.set_active_dialog(ActiveDialog::None);
+                refresh_disk_models(&win, &mut st);
+            }
+        });
+    }
+}
+
+fn sync_shrink_to_window(window: &MainWindow, session: &ShrinkSession, settings: &AppSettings) {
+    let unit_str = match settings.unit_mode {
+        UnitMode::Binary => "GiB",
+        UnitMode::Decimal => "GB",
+    };
+    window.set_shrink_partition_title(part_title(&session.part).into());
+    window.set_shrink_initial_summary(
+        format!(
+            "{} / {}",
+            format_size(session.part.used_bytes.unwrap_or(0), settings.unit_mode),
+            format_size(session.part.size_bytes, settings.unit_mode)
+        )
+        .into(),
+    );
+    window.set_shrink_unit_label(unit_str.into());
+    window.set_shrink_alignment_label(
+        format_size(settings.alignment_bytes, settings.unit_mode).into(),
+    );
+    window.set_shrink_placement_index(match session.placement {
+        SpacePlacement::Right => 0,
+        SpacePlacement::Left => 1,
+        SpacePlacement::Split => 2,
+    });
+    if let Ok(preview) = evaluate_shrink(
+        &session.part,
+        &ShrinkEstimateInput::default(),
+        settings.alignment_bytes,
+        session.new_size,
+        session.placement,
+        session.split_before,
+    ) {
+        let min_b = preview.bounds.min_preos_bytes;
+        window.set_shrink_slider_value(bytes_to_slider(
+            preview.new_size_bytes,
+            min_b,
+            session.part.size_bytes,
+        ));
+        window.set_shrink_new_size_text(
+            format_size(preview.new_size_bytes, settings.unit_mode)
+                .trim_end_matches(unit_str)
+                .trim()
+                .into(),
+        );
+        window.set_shrink_min_online_label(
+            format_size(preview.bounds.min_online_bytes, settings.unit_mode).into(),
+        );
+        window.set_shrink_min_preos_label(
+            format_size(preview.bounds.min_preos_bytes, settings.unit_mode).into(),
+        );
+        window.set_shrink_split_before_text(
+            format_size(preview.space_before_bytes, settings.unit_mode).into(),
+        );
+        window.set_shrink_split_after_text(
+            format_size(preview.space_after_bytes, settings.unit_mode).into(),
+        );
+        window.set_shrink_requires_preos(preview.requires_preos);
+        window.set_shrink_is_fallback_estimate(preview.is_fallback_estimate);
+        window.set_shrink_can_submit(preview.validation_error.is_none());
+        window.set_shrink_validation_message(preview.validation_error.unwrap_or("").into());
+    }
+}
+
+fn sync_extend_to_window(
+    window: &MainWindow,
+    session: &ExtendSession,
+    eff: &DiskLayout,
+    settings: &AppSettings,
+) {
+    let unit_str = match settings.unit_mode {
+        UnitMode::Binary => "GiB",
+        UnitMode::Decimal => "GB",
+    };
+    window.set_extend_partition_title(part_title(&session.part).into());
+    window.set_extend_unit_label(unit_str.into());
+    if let Ok(preview) = evaluate_extend(
+        &eff.disk,
+        &session.part,
+        eff,
+        settings.alignment_bytes,
+        None,
+        session.new_size,
+    ) {
+        window.set_extend_slider_value(bytes_to_slider(
+            preview.new_size_bytes,
+            session.part.size_bytes,
+            preview.max_reachable_bytes,
+        ));
+        window.set_extend_new_size_text(
+            format_size(preview.new_size_bytes, settings.unit_mode)
+                .trim_end_matches(unit_str)
+                .trim()
+                .into(),
+        );
+        window.set_extend_max_reachable_label(
+            format_size(preview.max_reachable_bytes, settings.unit_mode).into(),
+        );
+        window.set_extend_is_mbr(preview.is_mbr);
+        window.set_extend_warns_active_recovery(preview.warns_active_recovery);
+        window.set_extend_warns_esp(preview.warns_esp);
+        window.set_extend_warns_system_or_boot(preview.warns_system_or_boot);
+        window.set_extend_has_non_adjacent_source(preview.has_non_adjacent_source);
+        window.set_extend_can_submit(preview.validation_error.is_none());
+        window.set_extend_validation_message(preview.validation_error.unwrap_or("").into());
+        let rows: Vec<ExtendBarrierRow> = preview
+            .barriers
+            .iter()
+            .map(|b| ExtendBarrierRow {
+                description: format!(
+                    "{} ({} · +{})",
+                    b.label,
+                    b.fs_label,
+                    format_size(b.shift_bytes, settings.unit_mode)
+                )
+                .into(),
+                non_ntfs: b.is_non_ntfs,
+            })
+            .collect();
+        window.set_extend_barriers(ModelRc::new(VecModel::from(rows)));
+    }
+}
+
+fn sync_merge_to_window(
+    window: &MainWindow,
+    session: &MergeSession,
+    eff: &DiskLayout,
+    settings: &AppSettings,
+) {
+    let cfg = planner_config(settings);
+    let unallocs: Vec<UnallocatedRange> = session
+        .candidates
+        .iter()
+        .filter(|c| c.checked)
+        .filter_map(|c| c.unalloc)
+        .collect();
+    let src = session
+        .candidates
+        .iter()
+        .filter(|c| c.checked)
+        .find_map(|c| c.part.as_ref());
+    let preview = evaluate_merge(
+        &eff.disk,
+        eff,
+        &session.target,
+        &unallocs,
+        src,
+        session.folder_override.as_deref(),
+        &cfg,
+        session.auto_extend,
+    );
+    let rows: Vec<MergeCandidateRow> = session
+        .candidates
+        .iter()
+        .map(|c| MergeCandidateRow {
+            label: c.label.clone().into(),
+            meta: c.meta.clone().into(),
+            checked: c.checked,
+            disabled: c.disabled,
+            disabled_reason: c.disabled_reason.clone().into(),
+        })
+        .collect();
+    window.set_merge_target_summary(
+        format!(
+            "{} · {}",
+            part_title(&session.target),
+            format_size(session.target.size_bytes, settings.unit_mode)
+        )
+        .into(),
+    );
+    window.set_merge_candidates(ModelRc::new(VecModel::from(rows)));
+    window.set_merge_space_ok(preview.shortfall_bytes == 0 || preview.auto_extend_bytes > 0);
+    window.set_merge_can_auto_extend(preview.can_auto_extend_target);
+    window.set_merge_auto_extend_enabled(session.auto_extend);
+    window.set_merge_folder_name(preview.folder_name.into());
+    window.set_merge_final_preview_label(
+        format_size(preview.final_target_size_bytes, settings.unit_mode).into(),
+    );
+    window.set_merge_transfer_estimate_label(
+        format!(
+            "copy {} · move {}",
+            format_size(preview.estimated_copy_bytes, settings.unit_mode),
+            format_size(preview.estimated_move_bytes, settings.unit_mode)
+        )
+        .into(),
+    );
+    window.set_merge_can_submit(preview.can_submit);
+    window.set_merge_validation_message(preview.validation_error.unwrap_or("").into());
+}
+
+fn sync_move_to_window(window: &MainWindow, session: &MoveSession, settings: &AppSettings) {
+    let unit_str = match settings.unit_mode {
+        UnitMode::Binary => "GiB",
+        UnitMode::Decimal => "GB",
+    };
+    window.set_move_partition_title(part_title(&session.part).into());
+    window.set_move_unit_label(unit_str.into());
+    window.set_move_is_non_ntfs(session.state.is_non_ntfs);
+    window.set_move_is_winre_recovery(session.state.is_winre_recovery);
+    window.set_move_before_text(
+        format_size(session.state.space_before_bytes, settings.unit_mode).into(),
+    );
+    window.set_move_size_text(format_size(session.state.size_bytes, settings.unit_mode).into());
+    window.set_move_after_text(
+        format_size(session.state.space_after_bytes, settings.unit_mode).into(),
+    );
+    window.set_move_can_submit(session.state.has_change());
 }
 
 fn refresh_disk_models(window: &MainWindow, st: &mut AppState) {
@@ -358,10 +1342,13 @@ fn refresh_disk_models(window: &MainWindow, st: &mut AppState) {
         };
         window.set_selected_disk_blocker_kind(blocker_code);
 
-        let views = build_layout_views(&entry.layout, st.settings.unit_mode);
+        let (views, badges, has_preview, deleted) = st
+            .queue
+            .build_preview_items(&entry.layout, st.settings.unit_mode);
         let items: Vec<LayoutBlockItem> = views
             .iter()
-            .map(|v| LayoutBlockItem {
+            .zip(badges.iter())
+            .map(|(v, &badge)| LayoutBlockItem {
                 item_index: v.item_index as i32,
                 is_unallocated: v.is_unallocated,
                 mount_path: v.mount_path.clone().into(),
@@ -381,16 +1368,43 @@ fn refresh_disk_models(window: &MainWindow, st: &mut AppState) {
                 tooltip_reason: v.tooltip_reason.clone().into(),
                 blocked: v.blocked,
                 blocker_hint: v.blocker_hint.clone().into(),
+                change_badge: badge.into(),
             })
             .collect();
         st.current_layout_views = views;
+        window.set_has_virtual_preview(has_preview);
+        window.set_deleted_partitions_note(deleted.join(", ").into());
         window.set_layout_items(ModelRc::new(VecModel::from(items)));
     } else {
         window.set_selected_disk_index(-1);
         window.set_selected_disk_blocker_kind(0);
+        window.set_has_virtual_preview(false);
+        window.set_deleted_partitions_note("".into());
         st.current_layout_views.clear();
         window.set_layout_items(ModelRc::new(VecModel::from(Vec::new())));
     }
+
+    // Sync pending queue panel + Toolbar Apply/Undo/Redo states
+    let (pending_views, mode) = st
+        .queue
+        .build_pending_views(st.settings.unit_mode, compile_options(&st.settings));
+    let pending_items: Vec<PendingOpCardItem> = pending_views
+        .into_iter()
+        .map(|p| PendingOpCardItem {
+            index: p.index as i32,
+            summary: p.summary.into(),
+            detail: p.detail.into(),
+            mode_badge: p.mode_badge.into(),
+            invalid: p.invalid,
+        })
+        .collect();
+    let count = st.queue.pending_count();
+    window.set_pending_ops(ModelRc::new(VecModel::from(pending_items)));
+    window.set_pending_count(count as i32);
+    window.set_pending_is_preos(mode == Some(ExecutionMode::PreOs));
+    window.set_can_undo(st.queue.can_undo());
+    window.set_can_redo(st.queue.can_redo());
+    window.set_can_apply(count > 0 && !st.queue.has_invalid());
 
     sync_selection_and_toolbar(window, st);
 }
@@ -450,9 +1464,6 @@ fn wire_language_and_links(window: &MainWindow, state: Rc<RefCell<AppState>>) {
         let weak = window.as_weak();
         window.on_open_repo(move || {
             let failed = open::that_detached(GITHUB_REPO_URL).is_err();
-            if failed {
-                tracing::warn!("failed to open GitHub repository URL");
-            }
             if let Some(win) = weak.upgrade() {
                 win.set_open_url_failed(failed);
             }
@@ -463,9 +1474,6 @@ fn wire_language_and_links(window: &MainWindow, state: Rc<RefCell<AppState>>) {
         let weak = window.as_weak();
         window.on_open_issues(move || {
             let failed = pm_engine::open_issue_url(GITHUB_ISSUES_URL).is_err();
-            if failed {
-                tracing::warn!("failed to open GitHub issues URL");
-            }
             if let Some(win) = weak.upgrade() {
                 win.set_open_url_failed(failed);
             }
@@ -490,9 +1498,7 @@ fn wire_settings_dialog(window: &MainWindow, state: Rc<RefCell<AppState>>) {
     {
         let weak = window.as_weak();
         window.on_save_settings(move || {
-            let Some(win) = weak.upgrade() else {
-                return;
-            };
+            let Some(win) = weak.upgrade() else { return };
             let draft = SettingsDraft {
                 language_index: win.get_settings_language_index(),
                 unit_mode_index: win.get_settings_unit_mode_index(),
@@ -549,7 +1555,6 @@ fn wire_logs_dialog(window: &MainWindow, state: Rc<RefCell<AppState>>) {
             }
         });
     }
-
     {
         let weak = window.as_weak();
         let state = Rc::clone(&state);
@@ -561,7 +1566,6 @@ fn wire_logs_dialog(window: &MainWindow, state: Rc<RefCell<AppState>>) {
             }
         });
     }
-
     {
         let weak = window.as_weak();
         let state = Rc::clone(&state);
@@ -579,31 +1583,22 @@ fn wire_logs_dialog(window: &MainWindow, state: Rc<RefCell<AppState>>) {
             }
         });
     }
-
     {
         let weak = window.as_weak();
         window.on_copy_logs(move || {
-            let Some(win) = weak.upgrade() else {
-                return;
-            };
+            let Some(win) = weak.upgrade() else { return };
             let status = match copy_to_clipboard(win.get_logs_text().as_str()) {
                 Ok(()) => LogsFeedback::Copied,
-                Err(err) => {
-                    tracing::warn!(error = %err, "failed to copy logs");
-                    LogsFeedback::Failed
-                }
+                Err(_) => LogsFeedback::Failed,
             };
             win.set_logs_feedback(status);
         });
     }
-
     {
         let weak = window.as_weak();
         let state = Rc::clone(&state);
         window.on_export_diagnostics(move || {
-            let Some(win) = weak.upgrade() else {
-                return;
-            };
+            let Some(win) = weak.upgrade() else { return };
             let paths = state.borrow().paths.clone();
             match export_diagnostics_to_root(paths.as_ref()) {
                 Ok(out_path) => {
@@ -637,7 +1632,6 @@ fn wire_crash_report_dialog(window: &MainWindow, state: Rc<RefCell<AppState>>) {
             }
         });
     }
-
     {
         let weak = window.as_weak();
         let state = Rc::clone(&state);
@@ -654,14 +1648,11 @@ fn wire_crash_report_dialog(window: &MainWindow, state: Rc<RefCell<AppState>>) {
             }
         });
     }
-
     {
         let weak = window.as_weak();
         let state = Rc::clone(&state);
         window.on_crash_export_zip(move || {
-            let Some(win) = weak.upgrade() else {
-                return;
-            };
+            let Some(win) = weak.upgrade() else { return };
             let paths = state.borrow().paths.clone();
             match export_diagnostics_to_root(paths.as_ref()) {
                 Ok(out_path) => {
@@ -672,53 +1663,39 @@ fn wire_crash_report_dialog(window: &MainWindow, state: Rc<RefCell<AppState>>) {
             }
         });
     }
-
     {
         let weak = window.as_weak();
         let state = Rc::clone(&state);
         window.on_crash_copy_markdown(move || {
-            let Some(win) = weak.upgrade() else {
-                return;
-            };
+            let Some(win) = weak.upgrade() else { return };
             let md = state.borrow().active_report.to_markdown();
             let status = match copy_to_clipboard(&md) {
                 Ok(()) => CrashFeedback::Copied,
-                Err(err) => {
-                    tracing::warn!(error = %err, "failed to copy issue markdown");
-                    CrashFeedback::Failed
-                }
+                Err(_) => CrashFeedback::Failed,
             };
             win.set_crash_feedback(status);
         });
     }
-
     {
         let weak = window.as_weak();
         let state = Rc::clone(&state);
         window.on_crash_submit_github(move || {
             let url = state.borrow().active_report.build_github_issue_url();
-            let failed = pm_engine::open_issue_url(&url).is_err();
-            if failed {
-                tracing::warn!("failed to open pre-filled GitHub issue URL");
-            }
-            if let Some(win) = weak.upgrade()
-                && failed
+            if pm_engine::open_issue_url(&url).is_err()
+                && let Some(win) = weak.upgrade()
             {
                 win.set_crash_feedback(CrashFeedback::Failed);
             }
         });
     }
-
     {
         let weak = window.as_weak();
         let state = Rc::clone(&state);
         window.on_crash_dismissed(move || {
             let mut st = state.borrow_mut();
             let pending = st.pending_crash_file.take();
-            if let (Some(paths), Some(file_name)) = (st.paths.as_ref(), pending)
-                && let Err(err) = crash_watch::acknowledge_crash_report(paths, &file_name)
-            {
-                tracing::warn!(error = %err, "failed to acknowledge crash report");
+            if let (Some(paths), Some(file_name)) = (st.paths.as_ref(), pending) {
+                let _ = crash_watch::acknowledge_crash_report(paths, &file_name);
             }
             if let Some(win) = weak.upgrade() {
                 win.set_crash_from_previous_session(false);
@@ -733,10 +1710,7 @@ fn wire_licenses_dialog(window: &MainWindow) {
     window.on_copy_licenses(move || {
         let status = match copy_to_clipboard(&format_licenses_clipboard_text()) {
             Ok(()) => CopyStatus::Copied,
-            Err(err) => {
-                tracing::warn!(error = %err, "failed to copy license list to clipboard");
-                CopyStatus::Failed
-            }
+            Err(_) => CopyStatus::Failed,
         };
         if let Some(win) = weak.upgrade() {
             win.set_license_copy_status(status);

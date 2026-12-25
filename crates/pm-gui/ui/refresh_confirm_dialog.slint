@@ -1,0 +1,129 @@
+import { AlertBanner } from "components/alert_banner.slint";
+import { ButtonDefault, ButtonPrimary } from "components/button.slint";
+import { AlertVariant, Theme } from "theme.slint";
+
+/// Confirmation dialog shown when pressing Refresh while pending operations exist (#1381).
+export component RefreshConfirmDialog inherits Rectangle {
+    in property <int> pending-count: 0;
+    callback confirm-clicked;
+    callback close-clicked;
+
+    background: #0F172A66;
+
+    TouchArea {
+        clicked => { root.close-clicked(); }
+    }
+
+    Rectangle {
+        width: 460px;
+        height: dialog-layout.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.card;
+        border-radius: Theme.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border-default;
+        clip: true;
+
+        TouchArea {}
+
+        dialog-layout := VerticalLayout {
+            Rectangle {
+                height: 50px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-5;
+                    padding-right: Theme.space-5;
+                    alignment: space-between;
+
+                    Text {
+                        text: @tr("Refresh & Reset Queue?");
+                        color: Theme.text-primary;
+                        font-size: Theme.font-size-dialog-title;
+                        font-weight: Theme.weight-bold;
+                        vertical-alignment: center;
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        Rectangle {
+                            width: 28px;
+                            height: 28px;
+                            border-radius: Theme.radius-sm;
+                            background: close-touch.has-hover ? Theme.muted : transparent;
+                            accessible-role: button;
+                            accessible-label: @tr("Close dialog");
+
+                            Text {
+                                text: "×";
+                                color: Theme.text-muted;
+                                font-size: 18px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            close-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.close-clicked(); }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    y: parent.height - 1px;
+                    width: parent.width;
+                    height: 1px;
+                    background: Theme.border-default;
+                }
+            }
+
+            VerticalLayout {
+                padding: Theme.space-5;
+
+                AlertBanner {
+                    variant: AlertVariant.warning;
+                    title: @tr("Pending operations will be cleared");
+                    message: @tr("There are {} operations in Pending Operations. Refreshing re-reads all disks and clears the virtual layout preview (no disk data has changed).", root.pending-count);
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.border-default;
+            }
+
+            Rectangle {
+                height: 58px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-5;
+                    padding-right: Theme.space-5;
+                    spacing: Theme.space-2;
+                    alignment: end;
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        ButtonDefault {
+                            text: @tr("Cancel");
+                            clicked => { root.close-clicked(); }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        ButtonPrimary {
+                            text: @tr("Refresh & Reset Queue");
+                            clicked => { root.confirm-clicked(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

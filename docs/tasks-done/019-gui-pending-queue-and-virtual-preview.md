@@ -14,14 +14,14 @@
 Menghubungkan `OperationQueue` ke panel kanan **Pending Operations**, menampilkan pratinjau layout virtual pada Peta Disk, serta dialog konfirmasi saat menekan **Refresh** ketika ada antrian aktif.
 
 ## Ruang Lingkup
-- [ ] Implementasikan panel **Pending Operations** (`§3.6`):
+- [x] Implementasikan panel **Pending Operations** (`§3.6`):
   - Empty state `#1161` dengan maskot CrabbyPart siap/senang & tombol `Apply (0 Operasi)` nonaktif.
   - Daftar berurutan operasi pending (ringkasan ramah, byte digeser/disalin, badge mode *Online* / *Pre-OS*).
   - Tombol hapus satu operasi (langsung hitung ulang validasi item berikutnya).
   - Aksi global `Undo`, `Redo`, `Kosongkan Antrian`.
-- [ ] Perbarui badge jumlah operasi & indikator mode pada tombol **Apply** di Toolbar (`§3.2`).
-- [ ] Render **layout virtual** pada Peta Disk Grafis dengan penanda visual berbeda (ditambah, diperluas, dikecilkan, digeser, akan dihapus).
-- [ ] Implementasikan **Dialog Konfirmasi Refresh** (`#1381`) bila user menekan `Refresh` saat antrian pending > 0.
+- [x] Perbarui badge jumlah operasi & indikator mode pada tombol **Apply** di Toolbar (`§3.2`).
+- [x] Render **layout virtual** pada Peta Disk Grafis dengan penanda visual berbeda (ditambah, diperluas, dikecilkan, digeser, akan dihapus).
+- [x] Implementasikan **Dialog Konfirmasi Refresh** (`#1381`) bila user menekan `Refresh` saat antrian pending > 0.
 
 ## Di Luar Lingkup
 - Dialog Shrink/Extend/Merge/Move (`020`–`021`) dan eksekusi nyata (`027`).

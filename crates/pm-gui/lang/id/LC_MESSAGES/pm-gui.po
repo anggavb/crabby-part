@@ -836,3 +836,45 @@ msgstr "Volume virtual Storage Spaces berada di luar cakupan v1."
 
 msgid "Volume"
 msgstr "Volume"
+
+msgid "Apply ({} · Pre-OS)"
+msgstr "Apply ({} · Pre-OS)"
+
+msgid "Apply ({} Operations)"
+msgstr "Apply ({} Operasi)"
+
+msgid "Apply ({})"
+msgstr "Apply ({})"
+
+msgid "No changes planned yet"
+msgstr "Belum ada rencana perubahan"
+
+msgid "Pending operations will be cleared"
+msgstr "Operasi pending akan dikosongkan"
+
+msgid "Pre-OS mode required"
+msgstr "Memerlukan mode Pre-OS"
+
+msgid "Preview — nothing written to disk"
+msgstr "Pratinjau — belum ada data ditulis ke disk"
+
+msgid "Reboot into WinRE RAM disk to apply safely."
+msgstr "Restart ke WinRE RAM disk agar eksekusi berjalan aman."
+
+msgid "Refresh & Reset Queue"
+msgstr "Refresh & Reset Antrian"
+
+msgid "Refresh & Reset Queue?"
+msgstr "Muat Ulang & Reset Antrian?"
+
+msgid "Remove operation"
+msgstr "Hapus operasi"
+
+msgid "Select a partition and click Shrink, Extend, Merge, or Move/Resize. Disks stay safe until you click Apply."
+msgstr "Pilih partisi lalu klik Shrink, Extend, Merge, atau Move / Resize. Disk tetap aman sampai kamu klik Apply."
+
+msgid "There are {} operations in Pending Operations. Refreshing re-reads all disks and clears the virtual layout preview (no disk data has changed)."
+msgstr "Ada {} operasi di Pending Operations. Refresh akan membaca ulang semua disk dan mengosongkan pratinjau layout virtual (data disk belum berubah)."
+
+msgid "Will delete: {}"
+msgstr "Akan dihapus: {}"

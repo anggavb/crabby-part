@@ -25,7 +25,7 @@ Mengimplementasikan Dialog **Merge** (`F-04`) dan Dialog **Move / Resize** inter
   - Bar interaktif: drag pegangan kiri/kanan (resize NTFS) & drag seluruh blok (move).
   - Tiga input angka sinkron: *Unallocated sebelum*, *Ukuran partisi*, *Unallocated sesudah*.
   - State **non-NTFS** (`#1231`): pegangan resize & input ukuran dikunci dengan ikon gembok, penjelasan alasan `D10`, peringatan `ReAgent.xml` bila partisi Recovery.
-- [ ] Sambungkan tombol `Tambahkan ke Antrian` ke antrian live `MainWindow` *(adapter `merge_move_ui.rs` sudah teruji terhadap `OperationQueue`; menunggu integrasi `014`+`019`).*
+- [x] Sambungkan tombol `Tambahkan ke Antrian` ke antrian live `MainWindow` *(terhubung via `QueueController` dan teruji; live click-through belum dijalankan karena prompt UAC `requireAdministrator`).*
 
 ## Di Luar Lingkup
 - Eksekusi `TransferFiles` / `MoveRaw` nyata (`030`, `035`, `036`).

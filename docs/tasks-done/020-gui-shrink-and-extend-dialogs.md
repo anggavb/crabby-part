@@ -27,7 +27,7 @@ Mengimplementasikan Dialog **Shrink** (`F-02`) dan Dialog **Extend** (`F-03`) ya
   - Peringatan khusus bila menggeser Recovery aktif / ESP / MBR (`Note MBR` 2 TiB).
   - Tombol `Tambahkan ke Antrian`.
 - [x] Validasi input real-time (nonaktifkan tombol submit bila di luar batas).
-- [ ] Sambungkan tombol `Tambahkan ke Antrian` ke antrian live `MainWindow` *(adapter `shrink_extend_ui.rs` sudah teruji terhadap `OperationQueue`; menunggu integrasi `014`+`019`).*
+- [x] Sambungkan tombol `Tambahkan ke Antrian` ke antrian live `MainWindow` *(terhubung via `QueueController` dan teruji; live click-through belum dijalankan karena prompt UAC `requireAdministrator`).*
 
 ## Di Luar Lingkup
 - Penulisan ke disk (eksekusi ditangani M3–M6).

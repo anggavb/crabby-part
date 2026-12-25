@@ -24,7 +24,7 @@ Mengimplementasikan Dialog **Apply** (tinjauan rencana primitif & konfirmasi bac
   - Cocokkan ulang `LayoutFingerprint` tepat saat tombol **Jalankan** ditekan.
   - Jika berbeda, batalkan otomatis & tampilkan tabel perbandingan (*Saat Rencana* vs *Saat Ini*) dengan tombol `Muat Ulang Disk` / `Hapus Antrian`.
 - [x] Verifikasi layout Bahasa Inggris (`EN`) berdasarkan `#1435` agar tombol/teks tidak terpotong.
-- [ ] Sambungkan `ApplyDialog` & `FingerprintMismatchDialog` ke eksekusi live `MainWindow` *(adapter `apply_ui.rs` sudah teruji; menunggu integrasi `014`+`019`).*
+- [x] Sambungkan `ApplyDialog` & `FingerprintMismatchDialog` ke eksekusi live `MainWindow` *(terhubung dengan guard `LayoutFingerprint` — berhenti aman tanpa menulis byte; eksekutor nyata M3–M6 di luar cakupan).*
 
 ## Di Luar Lingkup
 - Eksekusi worker online/Pre-OS (dikerjakan di M3–M6).

@@ -836,3 +836,45 @@ msgstr "Virtual Storage Spaces volumes are outside v1 scope."
 
 msgid "Volume"
 msgstr "Volume"
+
+msgid "Apply ({} · Pre-OS)"
+msgstr "Apply ({} · Pre-OS)"
+
+msgid "Apply ({} Operations)"
+msgstr "Apply ({} Operations)"
+
+msgid "Apply ({})"
+msgstr "Apply ({})"
+
+msgid "No changes planned yet"
+msgstr "No changes planned yet"
+
+msgid "Pending operations will be cleared"
+msgstr "Pending operations will be cleared"
+
+msgid "Pre-OS mode required"
+msgstr "Pre-OS mode required"
+
+msgid "Preview — nothing written to disk"
+msgstr "Preview — nothing written to disk"
+
+msgid "Reboot into WinRE RAM disk to apply safely."
+msgstr "Reboot into WinRE RAM disk to apply safely."
+
+msgid "Refresh & Reset Queue"
+msgstr "Refresh & Reset Queue"
+
+msgid "Refresh & Reset Queue?"
+msgstr "Refresh & Reset Queue?"
+
+msgid "Remove operation"
+msgstr "Remove operation"
+
+msgid "Select a partition and click Shrink, Extend, Merge, or Move/Resize. Disks stay safe until you click Apply."
+msgstr "Select a partition and click Shrink, Extend, Merge, or Move/Resize. Disks stay safe until you click Apply."
+
+msgid "There are {} operations in Pending Operations. Refreshing re-reads all disks and clears the virtual layout preview (no disk data has changed)."
+msgstr "There are {} operations in Pending Operations. Refreshing re-reads all disks and clears the virtual layout preview (no disk data has changed)."
+
+msgid "Will delete: {}"
+msgstr "Will delete: {}"

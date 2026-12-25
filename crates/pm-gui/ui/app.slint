@@ -5,7 +5,7 @@ import { BadgePill } from "components/badge_pill.slint";
 import { ButtonDefault, ButtonPrimary } from "components/button.slint";
 import { PartitionContextMenu } from "components/partition_context_menu.slint";
 import { CrashFeedback, CrashReportDialog } from "crash_report_dialog.slint";
-import { DiskCardItem, LayoutBlockItem } from "disk_workspace.slint";
+import { DiskCardItem, LayoutBlockItem, PendingOpCardItem } from "disk_workspace.slint";
 import { ExtendBarrierRow, ExtendDialog } from "extend_dialog.slint";
 import { FingerprintDiffItem, FingerprintMismatchDialog } from "fingerprint_mismatch_dialog.slint";
 import { CopyStatus, LicensesDialog } from "licenses_dialog.slint";
@@ -13,6 +13,7 @@ import { LogsDialog, LogsFeedback } from "logs_dialog.slint";
 import { MergeCandidateRow, MergeDialog } from "merge_dialog.slint";
 import { MoveResizeDialog } from "move_resize_dialog.slint";
 import { BlockerFileRow, PartitionDetailData, PartitionDetailDialog } from "partition_detail_dialog.slint";
+import { RefreshConfirmDialog } from "refresh_confirm_dialog.slint";
 import { SettingsDialog, SettingsFeedback } from "settings_dialog.slint";
 import { ShrinkDialog } from "shrink_dialog.slint";
 import { AlertVariant, DiskBlockTone, Theme } from "theme.slint";
@@ -33,6 +34,7 @@ export {
     FingerprintDiffItem,
     DiskCardItem,
     LayoutBlockItem,
+    PendingOpCardItem,
 }
 
 export enum ActiveDialog {
@@ -49,6 +51,7 @@ export enum ActiveDialog {
     move-resize,
     apply,
     fingerprint-mismatch,
+    refresh-confirm,
 }
 
 export component MainWindow inherits Window {
@@ -92,6 +95,11 @@ export component MainWindow inherits Window {
     in-out property <bool> can-undo: false;
     in-out property <bool> can-redo: false;
     in-out property <bool> can-apply: false;
+    in-out property <int> pending-count: 0;
+    in-out property <bool> pending-is-preos: false;
+    in-out property <bool> has-virtual-preview: false;
+    in-out property <[PendingOpCardItem]> pending-ops: [];
+    in-out property <string> deleted-partitions-note;
 
     // Context menu popup state (#1029 / #1046)
     in-out property <bool> ctx-visible: false;
@@ -237,6 +245,34 @@ export component MainWindow inherits Window {
     callback crash-submit-github();
     callback crash-dismissed();
     callback copy-licenses();
+    callback open-shrink();
+    callback shrink-slider-changed(float);
+    callback shrink-size-edited(string);
+    callback shrink-placement-changed(int);
+    callback shrink-split-before-edited(string);
+    callback shrink-add-to-queue();
+    callback open-extend();
+    callback extend-slider-changed(float);
+    callback extend-size-edited(string);
+    callback extend-add-to-queue();
+    callback open-merge();
+    callback merge-toggle-candidate(int);
+    callback merge-folder-edited(string);
+    callback merge-auto-extend-toggled(bool);
+    callback merge-add-to-queue();
+    callback open-move-resize();
+    callback move-drag-delta(int, float);
+    callback move-inputs-edited(string, string, string);
+    callback move-add-to-queue();
+    callback undo-clicked();
+    callback redo-clicked();
+    callback remove-pending-op(int);
+    callback clear-queue-clicked();
+    callback confirm-refresh-clicked();
+    callback open-apply();
+    callback apply-run-plan();
+    callback mismatch-reload-disk();
+    callback mismatch-clear-queue();
 
     FocusScope {
         key-pressed(event) => {
@@ -379,7 +415,7 @@ export component MainWindow inherits Window {
                             ButtonDefault {
                                 text: @tr("Shrink");
                                 enabled: root.sel-can-shrink;
-                                clicked => { root.active-dialog = ActiveDialog.shrink; }
+                                clicked => { root.open-shrink(); }
                             }
                         }
 
@@ -388,7 +424,7 @@ export component MainWindow inherits Window {
                             ButtonDefault {
                                 text: @tr("Extend");
                                 enabled: root.sel-can-extend;
-                                clicked => { root.active-dialog = ActiveDialog.extend; }
+                                clicked => { root.open-extend(); }
                             }
                         }
 
@@ -397,7 +433,7 @@ export component MainWindow inherits Window {
                             ButtonDefault {
                                 text: @tr("Merge");
                                 enabled: root.sel-can-merge;
-                                clicked => { root.active-dialog = ActiveDialog.merge; }
+                                clicked => { root.open-merge(); }
                             }
                         }
 
@@ -406,7 +442,7 @@ export component MainWindow inherits Window {
                             ButtonDefault {
                                 text: @tr("Move/Resize");
                                 enabled: root.sel-can-move;
-                                clicked => { root.active-dialog = ActiveDialog.move-resize; }
+                                clicked => { root.open-move-resize(); }
                             }
                         }
 
@@ -420,6 +456,7 @@ export component MainWindow inherits Window {
                             ButtonDefault {
                                 text: @tr("Undo");
                                 enabled: root.can-undo;
+                                clicked => { root.undo-clicked(); }
                             }
                         }
 
@@ -428,15 +465,21 @@ export component MainWindow inherits Window {
                             ButtonDefault {
                                 text: @tr("Redo");
                                 enabled: root.can-redo;
+                                clicked => { root.redo-clicked(); }
                             }
                         }
 
                         VerticalLayout {
                             alignment: center;
                             ButtonPrimary {
-                                text: @tr("Apply");
+                                text: root.pending-count > 0
+                                    ? (root.pending-is-preos
+                                        ? @tr("Apply ({} · Pre-OS)", root.pending-count)
+                                        : @tr("Apply ({})", root.pending-count))
+                                    : @tr("Apply");
                                 enabled: root.can-apply;
-                                clicked => { root.active-dialog = ActiveDialog.apply; }
+                                accent-color: root.pending-is-preos ? Theme.lavender-action : Theme.coral-action;
+                                clicked => { root.open-apply(); }
                             }
                         }
                     }
@@ -725,17 +768,44 @@ export component MainWindow inherits Window {
                             HorizontalLayout {
                                 alignment: space-between;
 
-                                Text {
-                                    text: @tr("Disk Map");
-                                    color: Theme.text-primary;
-                                    font-size: Theme.font-size-section-title;
-                                    font-weight: Theme.weight-bold;
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+
+                                    Text {
+                                        text: @tr("Disk Map");
+                                        color: Theme.text-primary;
+                                        font-size: Theme.font-size-section-title;
+                                        font-weight: Theme.weight-bold;
+                                        vertical-alignment: center;
+                                    }
+
+                                    if root.has-virtual-preview: VerticalLayout {
+                                        alignment: center;
+
+                                        BadgePill {
+                                            text: @tr("Preview — nothing written to disk");
+                                            bg-color: Theme.lavender-soft;
+                                            fg-color: Theme.lavender-text;
+                                            ring-color: Theme.lavender-action;
+                                        }
+                                    }
+
+                                    if root.deleted-partitions-note != "": VerticalLayout {
+                                        alignment: center;
+
+                                        BadgePill {
+                                            text: @tr("Will delete: {}", root.deleted-partitions-note);
+                                            bg-color: Theme.danger-soft;
+                                            fg-color: Theme.danger;
+                                        }
+                                    }
                                 }
 
                                 Text {
                                     text: @tr("Right-click any block for actions & details");
                                     color: Theme.text-muted;
                                     font-size: Theme.font-size-small;
+                                    vertical-alignment: center;
                                 }
                             }
 
@@ -790,6 +860,12 @@ export component MainWindow inherits Window {
                                                 font-weight: Theme.weight-bold;
                                                 overflow: elide;
                                                 horizontal-stretch: 1;
+                                            }
+
+                                            if item.change-badge != "": BadgePill {
+                                                text: item.change-badge;
+                                                bg-color: Theme.lavender-action;
+                                                fg-color: Theme.text-on-accent;
                                             }
                                         }
 
@@ -921,26 +997,43 @@ export component MainWindow inherits Window {
                     }
                 }
 
-                // Right panel slot — Pending Operations (wired in task 019)
+                // Right panel — Pending Operations (§3.6, #9, #1161)
                 Rectangle {
-                    width: 224px;
+                    width: 264px;
                     background: Theme.card;
                     border-radius: Theme.radius-lg;
                     border-width: 1px;
                     border-color: Theme.border-default;
+                    clip: true;
 
                     VerticalLayout {
                         padding: Theme.space-3;
                         spacing: Theme.space-2;
 
-                        Text {
-                            text: @tr("Pending Operations");
-                            color: Theme.text-primary;
-                            font-size: Theme.font-size-section-title;
-                            font-weight: Theme.weight-bold;
+                        HorizontalLayout {
+                            alignment: space-between;
+
+                            Text {
+                                text: @tr("Pending Operations");
+                                color: Theme.text-primary;
+                                font-size: Theme.font-size-section-title;
+                                font-weight: Theme.weight-bold;
+                                vertical-alignment: center;
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+
+                                BadgePill {
+                                    text: root.pending-count;
+                                    bg-color: root.pending-count > 0 ? Theme.lavender-soft : Theme.muted;
+                                    fg-color: root.pending-count > 0 ? Theme.lavender-text : Theme.text-secondary;
+                                }
+                            }
                         }
 
-                        Rectangle {
+                        // Empty state (#1161)
+                        if root.pending-ops.length == 0: Rectangle {
                             vertical-stretch: 1;
                             background: Theme.subtle;
                             border-radius: Theme.radius-md;
@@ -952,22 +1045,126 @@ export component MainWindow inherits Window {
                                 spacing: Theme.space-2;
                                 alignment: center;
 
-                                Text {
-                                    text: @tr("No pending operations.");
-                                    color: Theme.text-secondary;
-                                    font-size: Theme.font-size-small;
-                                    font-weight: Theme.weight-semibold;
+                                Image {
+                                    source: Theme.mascot-ready;
+                                    width: 56px;
+                                    height: 56px;
+                                    image-fit: contain;
                                     horizontal-alignment: center;
                                 }
 
                                 Text {
-                                    text: @tr("Select a partition and queue Shrink, Extend, Merge, or Move/Resize.");
+                                    text: @tr("No changes planned yet");
+                                    color: Theme.text-primary;
+                                    font-size: Theme.font-size-body;
+                                    font-weight: Theme.weight-bold;
+                                    horizontal-alignment: center;
+                                }
+
+                                Text {
+                                    text: @tr("Select a partition and click Shrink, Extend, Merge, or Move/Resize. Disks stay safe until you click Apply.");
                                     color: Theme.text-muted;
                                     font-size: Theme.font-size-small;
                                     horizontal-alignment: center;
                                     wrap: word-wrap;
                                 }
                             }
+                        }
+
+                        // Populated queue list
+                        if root.pending-ops.length > 0: VerticalLayout {
+                            vertical-stretch: 1;
+                            spacing: Theme.space-2;
+
+                            if root.pending-is-preos: AlertBanner {
+                                variant: AlertVariant.warning;
+                                title: @tr("Pre-OS mode required");
+                                message: @tr("Reboot into WinRE RAM disk to apply safely.");
+                            }
+
+                            Flickable {
+                                vertical-stretch: 1;
+                                content-height: ops-list.preferred-height;
+
+                                ops-list := VerticalLayout {
+                                    spacing: Theme.space-2;
+
+                                    for op in root.pending-ops: Rectangle {
+                                        border-radius: Theme.radius-md;
+                                        border-width: 1px;
+                                        border-color: op.invalid ? Theme.danger-border : Theme.border-default;
+                                        background: op.invalid ? Theme.danger-soft : Theme.subtle;
+
+                                        VerticalLayout {
+                                            padding: Theme.space-2;
+                                            spacing: 3px;
+
+                                            HorizontalLayout {
+                                                spacing: Theme.space-1;
+                                                alignment: space-between;
+
+                                                Text {
+                                                    text: (op.index + 1) + ". " + op.summary;
+                                                    color: Theme.text-primary;
+                                                    font-size: Theme.font-size-small;
+                                                    font-weight: Theme.weight-bold;
+                                                    overflow: elide;
+                                                    horizontal-stretch: 1;
+                                                }
+
+                                                BadgePill {
+                                                    text: op.mode-badge;
+                                                    bg-color: op.invalid ? Theme.danger-soft : (op.mode-badge == "Pre-OS" ? Theme.lavender-soft : Theme.mint-soft);
+                                                    fg-color: op.invalid ? Theme.danger : (op.mode-badge == "Pre-OS" ? Theme.lavender-text : Theme.mint-action);
+                                                }
+
+                                                Rectangle {
+                                                    width: 20px;
+                                                    height: 20px;
+                                                    border-radius: Theme.radius-xs;
+                                                    background: rm-touch.has-hover ? Theme.danger-soft : transparent;
+                                                    accessible-role: button;
+                                                    accessible-label: @tr("Remove operation");
+
+                                                    Text {
+                                                        text: "×";
+                                                        color: Theme.text-muted;
+                                                        font-size: 14px;
+                                                        horizontal-alignment: center;
+                                                        vertical-alignment: center;
+                                                    }
+
+                                                    rm-touch := TouchArea {
+                                                        mouse-cursor: pointer;
+                                                        clicked => { root.remove-pending-op(op.index); }
+                                                    }
+                                                }
+                                            }
+
+                                            Text {
+                                                text: op.detail;
+                                                color: op.invalid ? Theme.danger : Theme.text-secondary;
+                                                font-family: Theme.font-mono;
+                                                font-size: Theme.font-size-small;
+                                                overflow: elide;
+                                                wrap: word-wrap;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            ButtonDefault {
+                                text: @tr("Clear Queue");
+                                clicked => { root.clear-queue-clicked(); }
+                            }
+                        }
+
+                        ButtonPrimary {
+                            text: @tr("Apply ({} Operations)", root.pending-count);
+                            enabled: root.can-apply;
+                            accent-color: root.pending-is-preos ? Theme.lavender-action : Theme.coral-action;
+                            clicked => { root.open-apply(); }
                         }
                     }
                 }
@@ -1051,22 +1248,22 @@ export component MainWindow inherits Window {
             shrink-clicked => {
                 root.ctx-visible = false;
                 root.select-item(root.ctx-item-index);
-                root.active-dialog = ActiveDialog.shrink;
+                root.open-shrink();
             }
             extend-clicked => {
                 root.ctx-visible = false;
                 root.select-item(root.ctx-item-index);
-                root.active-dialog = ActiveDialog.extend;
+                root.open-extend();
             }
             merge-clicked => {
                 root.ctx-visible = false;
                 root.select-item(root.ctx-item-index);
-                root.active-dialog = ActiveDialog.merge;
+                root.open-merge();
             }
             move-resize-clicked => {
                 root.ctx-visible = false;
                 root.select-item(root.ctx-item-index);
-                root.active-dialog = ActiveDialog.move-resize;
+                root.open-move-resize();
             }
             detail-clicked => {
                 root.ctx-visible = false;
@@ -1179,6 +1376,11 @@ export component MainWindow inherits Window {
         placement-index <=> root.shrink-placement-index;
         split-before-text <=> root.shrink-split-before-text;
         split-after-text <=> root.shrink-split-after-text;
+        slider-changed(v) => { root.shrink-slider-changed(v); }
+        size-text-edited(t) => { root.shrink-size-edited(t); }
+        placement-changed(i) => { root.shrink-placement-changed(i); }
+        split-before-edited(t) => { root.shrink-split-before-edited(t); }
+        add-to-queue-clicked => { root.shrink-add-to-queue(); }
         close-clicked => { root.active-dialog = ActiveDialog.none; }
     }
 
@@ -1200,6 +1402,9 @@ export component MainWindow inherits Window {
         has-non-adjacent-source: root.extend-has-non-adjacent-source;
         slider-value <=> root.extend-slider-value;
         new-size-text <=> root.extend-new-size-text;
+        slider-changed(v) => { root.extend-slider-changed(v); }
+        size-text-edited(t) => { root.extend-size-edited(t); }
+        add-to-queue-clicked => { root.extend-add-to-queue(); }
         close-clicked => { root.active-dialog = ActiveDialog.none; }
     }
 
@@ -1220,6 +1425,10 @@ export component MainWindow inherits Window {
         failed-files: root.merge-failed-files;
         can-submit: root.merge-can-submit;
         validation-message: root.merge-validation-message;
+        toggle-candidate(i) => { root.merge-toggle-candidate(i); }
+        folder-name-edited(t) => { root.merge-folder-edited(t); }
+        auto-extend-toggled(b) => { root.merge-auto-extend-toggled(b); }
+        add-to-queue-clicked => { root.merge-add-to-queue(); }
         close-clicked => { root.active-dialog = ActiveDialog.none; }
     }
 
@@ -1238,6 +1447,9 @@ export component MainWindow inherits Window {
         before-text <=> root.move-before-text;
         size-text <=> root.move-size-text;
         after-text <=> root.move-after-text;
+        drag-delta(h, f) => { root.move-drag-delta(h, f); }
+        inputs-edited(b, s, a) => { root.move-inputs-edited(b, s, a); }
+        add-to-queue-clicked => { root.move-add-to-queue(); }
         close-clicked => { root.active-dialog = ActiveDialog.none; }
     }
 
@@ -1254,6 +1466,7 @@ export component MainWindow inherits Window {
         has-high-risk: root.apply-has-high-risk;
         high-risk-message: root.apply-high-risk-message;
         backup-confirmed <=> root.apply-backup-confirmed;
+        run-plan-clicked => { root.apply-run-plan(); }
         close-clicked => { root.active-dialog = ActiveDialog.none; }
     }
 
@@ -1263,6 +1476,16 @@ export component MainWindow inherits Window {
         planned-fingerprint: root.mismatch-planned-fingerprint;
         current-fingerprint: root.mismatch-current-fingerprint;
         diff-rows: root.mismatch-diff-rows;
+        reload-disk-clicked => { root.mismatch-reload-disk(); }
+        clear-queue-clicked => { root.mismatch-clear-queue(); }
+        close-clicked => { root.active-dialog = ActiveDialog.none; }
+    }
+
+    if root.active-dialog == ActiveDialog.refresh-confirm: RefreshConfirmDialog {
+        width: parent.width;
+        height: parent.height;
+        pending-count: root.pending-count;
+        confirm-clicked => { root.confirm-refresh-clicked(); }
         close-clicked => { root.active-dialog = ActiveDialog.none; }
     }
 }
