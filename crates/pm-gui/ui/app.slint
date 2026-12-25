@@ -3,10 +3,12 @@ import { AlertBanner } from "components/alert_banner.slint";
 import { BadgePill } from "components/badge_pill.slint";
 import { ButtonDefault, ButtonPrimary } from "components/button.slint";
 import { CrashFeedback, CrashReportDialog } from "crash_report_dialog.slint";
+import { ExtendBarrierRow, ExtendDialog } from "extend_dialog.slint";
 import { CopyStatus, LicensesDialog } from "licenses_dialog.slint";
 import { LogsDialog, LogsFeedback } from "logs_dialog.slint";
 import { BlockerFileRow, PartitionDetailData, PartitionDetailDialog } from "partition_detail_dialog.slint";
 import { SettingsDialog, SettingsFeedback } from "settings_dialog.slint";
+import { ShrinkDialog } from "shrink_dialog.slint";
 import { AlertVariant, DiskBlockTone, Theme } from "theme.slint";
 
 export {
@@ -19,6 +21,7 @@ export {
     CrashFeedback,
     BlockerFileRow,
     PartitionDetailData,
+    ExtendBarrierRow,
 }
 
 export enum ActiveDialog {
@@ -29,6 +32,8 @@ export enum ActiveDialog {
     logs,
     crash-report,
     partition-detail,
+    shrink,
+    extend,
 }
 
 component MascotChip inherits Rectangle {
@@ -114,6 +119,42 @@ export component MainWindow inherits Window {
     // Partition detail dialog state (populated by DiskMap/Table task 014 + cluster analysis 026)
     in-out property <PartitionDetailData> detail-data;
     in-out property <[BlockerFileRow]> detail-blocker-files: [];
+
+    // Shrink / Extend dialog state (wired to live OperationQueue in task 014+019)
+    in-out property <string> shrink-partition-title;
+    in-out property <string> shrink-initial-summary;
+    in-out property <string> shrink-unit-label: "GiB";
+    in-out property <string> shrink-alignment-label: "1 MiB";
+    in-out property <string> shrink-delta-label;
+    in-out property <string> shrink-min-online-label;
+    in-out property <string> shrink-min-preos-label;
+    in-out property <string> shrink-msft-supported-label;
+    in-out property <bool> shrink-is-fallback-estimate: true;
+    in-out property <string> shrink-blocker-summary;
+    in-out property <bool> shrink-requires-preos: false;
+    in-out property <bool> shrink-can-submit: false;
+    in-out property <string> shrink-validation-message;
+    in-out property <float> shrink-slider-value: 0.5;
+    in-out property <string> shrink-new-size-text;
+    in-out property <int> shrink-placement-index: 0;
+    in-out property <string> shrink-split-before-text;
+    in-out property <string> shrink-split-after-text;
+
+    in-out property <string> extend-partition-title;
+    in-out property <string> extend-source-summary;
+    in-out property <string> extend-unit-label: "GiB";
+    in-out property <string> extend-delta-label;
+    in-out property <string> extend-max-reachable-label;
+    in-out property <bool> extend-is-mbr: false;
+    in-out property <bool> extend-warns-active-recovery: false;
+    in-out property <bool> extend-warns-esp: false;
+    in-out property <bool> extend-warns-system-or-boot: false;
+    in-out property <bool> extend-can-submit: false;
+    in-out property <string> extend-validation-message;
+    in-out property <[ExtendBarrierRow]> extend-barriers: [];
+    in-out property <bool> extend-has-non-adjacent-source: false;
+    in-out property <float> extend-slider-value: 0.5;
+    in-out property <string> extend-new-size-text;
 
     callback select-language(string);
     callback open-repo();
@@ -548,6 +589,51 @@ export component MainWindow inherits Window {
         height: parent.height;
         detail: root.detail-data;
         blocker-files: root.detail-blocker-files;
+        close-clicked => { root.active-dialog = ActiveDialog.none; }
+    }
+
+    if root.active-dialog == ActiveDialog.shrink: ShrinkDialog {
+        width: parent.width;
+        height: parent.height;
+        partition-title: root.shrink-partition-title;
+        initial-summary: root.shrink-initial-summary;
+        unit-label: root.shrink-unit-label;
+        alignment-label: root.shrink-alignment-label;
+        delta-label: root.shrink-delta-label;
+        min-online-label: root.shrink-min-online-label;
+        min-preos-label: root.shrink-min-preos-label;
+        msft-supported-label: root.shrink-msft-supported-label;
+        is-fallback-estimate: root.shrink-is-fallback-estimate;
+        blocker-summary: root.shrink-blocker-summary;
+        requires-preos: root.shrink-requires-preos;
+        can-submit: root.shrink-can-submit;
+        validation-message: root.shrink-validation-message;
+        slider-value <=> root.shrink-slider-value;
+        new-size-text <=> root.shrink-new-size-text;
+        placement-index <=> root.shrink-placement-index;
+        split-before-text <=> root.shrink-split-before-text;
+        split-after-text <=> root.shrink-split-after-text;
+        close-clicked => { root.active-dialog = ActiveDialog.none; }
+    }
+
+    if root.active-dialog == ActiveDialog.extend: ExtendDialog {
+        width: parent.width;
+        height: parent.height;
+        partition-title: root.extend-partition-title;
+        source-summary: root.extend-source-summary;
+        unit-label: root.extend-unit-label;
+        delta-label: root.extend-delta-label;
+        max-reachable-label: root.extend-max-reachable-label;
+        is-mbr: root.extend-is-mbr;
+        warns-active-recovery: root.extend-warns-active-recovery;
+        warns-esp: root.extend-warns-esp;
+        warns-system-or-boot: root.extend-warns-system-or-boot;
+        can-submit: root.extend-can-submit;
+        validation-message: root.extend-validation-message;
+        barriers: root.extend-barriers;
+        has-non-adjacent-source: root.extend-has-non-adjacent-source;
+        slider-value <=> root.extend-slider-value;
+        new-size-text <=> root.extend-new-size-text;
         close-clicked => { root.active-dialog = ActiveDialog.none; }
     }
 }

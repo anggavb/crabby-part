@@ -407,3 +407,138 @@ msgstr "Bekerja"
 
 msgid "You can review the sanitized details below before choosing whether to report it."
 msgstr "Kamu bisa meninjau detail tersanitasi di bawah sebelum memutuskan untuk melaporkannya."
+
+msgid "{} (GetSupportedSize: {})"
+msgstr "{} (GetSupportedSize: {})"
+
+msgid "+Extend"
+msgstr "+Extend"
+
+msgid "Add to Queue"
+msgstr "Tambahkan ke Antrian"
+
+msgid "Adjacent unallocated source"
+msgstr "Sumber unallocated bersebelahan"
+
+msgid "Alignment"
+msgstr "Alignment"
+
+msgid "Barrier partitions shifted automatically"
+msgstr "Partisi penghalang yang digeser otomatis"
+
+msgid "Cluster analysis pending (milestone M3)"
+msgstr "Analisis cluster belum tersedia (milestone M3)"
+
+msgid "Detected blocker files"
+msgstr "File penghambat terdeteksi"
+
+msgid "Execution mode: Online (ShrinkNtfsEnd)"
+msgstr "Mode eksekusi: Online (ShrinkNtfsEnd)"
+
+msgid "Execution mode: Pre-OS (WinRE reboot required)"
+msgstr "Mode eksekusi: Pre-OS (perlu reboot WinRE)"
+
+msgid "Extend Partition"
+msgstr "Extend Partisi"
+
+msgid "Extend Partition — {}"
+msgstr "Extend Partisi — {}"
+
+msgid "F-02"
+msgstr "F-02"
+
+msgid "F-03"
+msgstr "F-03"
+
+msgid "Fallback estimate: used bytes + safety margin (replaced by live cluster analysis in M3)."
+msgstr "Estimasi sementara: data terpakai + margin aman (diganti analisis cluster real di M3)."
+
+msgid "Free"
+msgstr "Kosong"
+
+msgid "Freed unallocated space position"
+msgstr "Posisi ruang kosong yang dibebaskan"
+
+msgid "High-risk partition shift detected"
+msgstr "Pergeseran partisi berisiko tinggi terdeteksi"
+
+msgid "Left (MoveRaw)"
+msgstr "Kiri (MoveRaw)"
+
+msgid "Max reachable"
+msgstr "Maks. terjangkau"
+
+msgid "Maximum reachable size"
+msgstr "Ukuran maksimum terjangkau"
+
+msgid "MBR 512-byte sector limit (2 TiB per partition) is checked automatically by the planner."
+msgstr "Batas MBR sektor 512 B (2 TiB per partisi) dicek otomatis oleh planner."
+
+msgid "Minimum Online (FSCTL)"
+msgstr "Minimum Online (FSCTL)"
+
+msgid "Minimum Pre-OS (WinRE)"
+msgstr "Minimum Pre-OS (WinRE)"
+
+msgid "Moving an active Recovery partition requires ReAgent.xml fixup and Pre-OS (WinRE) execution."
+msgstr "Memindah Recovery aktif memerlukan fixup ReAgent.xml dan eksekusi Pre-OS (WinRE)."
+
+msgid "New partition size"
+msgstr "Ukuran partisi baru"
+
+msgid "New size"
+msgstr "Ukuran baru"
+
+msgid "New target partition size"
+msgstr "Ukuran target baru"
+
+msgid "New target size"
+msgstr "Ukuran baru target"
+
+msgid "No restart required while the volume can be locked."
+msgstr "Tidak butuh restart selama volume dapat di-lock."
+
+msgid "None — selected unallocated space is already adjacent."
+msgstr "Tidak ada — area unallocated terpilih sudah bersebelahan."
+
+msgid "Raw Move"
+msgstr "Geser Mentah"
+
+msgid "Right (Default)"
+msgstr "Kanan (Default)"
+
+msgid "Shift →"
+msgstr "Geser →"
+
+msgid "Shifting ESP/system partitions requires Pre-OS mode and UEFI BCD/NVRAM fixup."
+msgstr "Menggeser partisi ESP/sistem memerlukan mode Pre-OS serta fixup BCD/NVRAM UEFI."
+
+msgid "Shrink Partition"
+msgstr "Shrink Partisi"
+
+msgid "Shrink Partition — {}"
+msgstr "Shrink Partisi — {}"
+
+msgid "Shrinking from the left or below the online minimum moves data safely offline."
+msgstr "Shrink dari sisi kiri atau di bawah minimum online memindahkan data secara aman saat offline."
+
+msgid "Split (Before / After)"
+msgstr "Dibagi (Kiri / Kanan)"
+
+msgid "Target"
+msgstr "Target"
+
+msgid "Unalloc"
+msgstr "Unalloc"
+
+msgid "Unallocated after"
+msgstr "Unallocated sesudah"
+
+msgid "Unallocated before"
+msgstr "Unallocated sebelum"
+
+msgid "Unallocated source (barrier partition shift required)"
+msgstr "Sumber unallocated (perlu menggeser partisi penghalang)"
+
+msgid "Used"
+msgstr "Terpakai"

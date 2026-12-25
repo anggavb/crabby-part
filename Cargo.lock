@@ -3617,6 +3617,8 @@ dependencies = [
  "embed-manifest",
  "open",
  "pm-engine",
+ "pm-model",
+ "pm-planner",
  "serde_json",
  "slint",
  "slint-build",

@@ -14,19 +14,20 @@
 Mengimplementasikan Dialog **Shrink** (`F-02`) dan Dialog **Extend** (`F-03`) yang terhubung ke `OperationQueue` & `pm-planner` (pratinjau sebelum eksekusi).
 
 ## Ruang Lingkup
-- [ ] **Dialog Shrink** (`#372`, `F-02`):
+- [x] **Dialog Shrink** (`#372`, `F-02`):
   - Slider & input angka sinkron (MB/GB sesuai satuan `AppSettings`).
   - Pilihan posisi ruang kosong: `Kanan` (default), `Kiri`, atau `Dibagi` (input sebelum/sesudah).
   - Tampilkan 2 angka batas minimum: **Minimum Online** dan **Minimum Pre-OS** (plus referensi `MSFT_Partition.GetSupportedSize` bila tersedia dari `026`).
   - Ringkasan daftar file penghambat & info alignment `1 MiB`.
   - Tombol `Tambahkan ke Antrian`.
-- [ ] **Dialog Extend** (`#431`, `F-03`):
+- [x] **Dialog Extend** (`#431`, `F-03`):
   - Slider & input angka ukuran baru hingga maksimum terjangkau.
   - Peta pratinjau menandai area unallocated sumber (kiri/kanan/tidak bersebelahan).
   - Daftar partisi penghalang yang akan digeser otomatis (termasuk non-NTFS).
   - Peringatan khusus bila menggeser Recovery aktif / ESP / MBR (`Note MBR` 2 TiB).
   - Tombol `Tambahkan ke Antrian`.
-- [ ] Validasi input real-time (nonaktifkan tombol submit bila di luar batas).
+- [x] Validasi input real-time (nonaktifkan tombol submit bila di luar batas).
+- [ ] Sambungkan tombol `Tambahkan ke Antrian` ke antrian live `MainWindow` *(adapter `shrink_extend_ui.rs` sudah teruji terhadap `OperationQueue`; menunggu integrasi `014`+`019`).*
 
 ## Di Luar Lingkup
 - Penulisan ke disk (eksekusi ditangani M3–M6).

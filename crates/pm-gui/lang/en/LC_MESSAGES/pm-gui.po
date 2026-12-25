@@ -407,3 +407,138 @@ msgstr "Working"
 
 msgid "You can review the sanitized details below before choosing whether to report it."
 msgstr "You can review the sanitized details below before choosing whether to report it."
+
+msgid "{} (GetSupportedSize: {})"
+msgstr "{} (GetSupportedSize: {})"
+
+msgid "+Extend"
+msgstr "+Extend"
+
+msgid "Add to Queue"
+msgstr "Add to Queue"
+
+msgid "Adjacent unallocated source"
+msgstr "Adjacent unallocated source"
+
+msgid "Alignment"
+msgstr "Alignment"
+
+msgid "Barrier partitions shifted automatically"
+msgstr "Barrier partitions shifted automatically"
+
+msgid "Cluster analysis pending (milestone M3)"
+msgstr "Cluster analysis pending (milestone M3)"
+
+msgid "Detected blocker files"
+msgstr "Detected blocker files"
+
+msgid "Execution mode: Online (ShrinkNtfsEnd)"
+msgstr "Execution mode: Online (ShrinkNtfsEnd)"
+
+msgid "Execution mode: Pre-OS (WinRE reboot required)"
+msgstr "Execution mode: Pre-OS (WinRE reboot required)"
+
+msgid "Extend Partition"
+msgstr "Extend Partition"
+
+msgid "Extend Partition — {}"
+msgstr "Extend Partition — {}"
+
+msgid "F-02"
+msgstr "F-02"
+
+msgid "F-03"
+msgstr "F-03"
+
+msgid "Fallback estimate: used bytes + safety margin (replaced by live cluster analysis in M3)."
+msgstr "Fallback estimate: used bytes + safety margin (replaced by live cluster analysis in M3)."
+
+msgid "Free"
+msgstr "Free"
+
+msgid "Freed unallocated space position"
+msgstr "Freed unallocated space position"
+
+msgid "High-risk partition shift detected"
+msgstr "High-risk partition shift detected"
+
+msgid "Left (MoveRaw)"
+msgstr "Left (MoveRaw)"
+
+msgid "Max reachable"
+msgstr "Max reachable"
+
+msgid "Maximum reachable size"
+msgstr "Maximum reachable size"
+
+msgid "MBR 512-byte sector limit (2 TiB per partition) is checked automatically by the planner."
+msgstr "MBR 512-byte sector limit (2 TiB per partition) is checked automatically by the planner."
+
+msgid "Minimum Online (FSCTL)"
+msgstr "Minimum Online (FSCTL)"
+
+msgid "Minimum Pre-OS (WinRE)"
+msgstr "Minimum Pre-OS (WinRE)"
+
+msgid "Moving an active Recovery partition requires ReAgent.xml fixup and Pre-OS (WinRE) execution."
+msgstr "Moving an active Recovery partition requires ReAgent.xml fixup and Pre-OS (WinRE) execution."
+
+msgid "New partition size"
+msgstr "New partition size"
+
+msgid "New size"
+msgstr "New size"
+
+msgid "New target partition size"
+msgstr "New target partition size"
+
+msgid "New target size"
+msgstr "New target size"
+
+msgid "No restart required while the volume can be locked."
+msgstr "No restart required while the volume can be locked."
+
+msgid "None — selected unallocated space is already adjacent."
+msgstr "None — selected unallocated space is already adjacent."
+
+msgid "Raw Move"
+msgstr "Raw Move"
+
+msgid "Right (Default)"
+msgstr "Right (Default)"
+
+msgid "Shift →"
+msgstr "Shift →"
+
+msgid "Shifting ESP/system partitions requires Pre-OS mode and UEFI BCD/NVRAM fixup."
+msgstr "Shifting ESP/system partitions requires Pre-OS mode and UEFI BCD/NVRAM fixup."
+
+msgid "Shrink Partition"
+msgstr "Shrink Partition"
+
+msgid "Shrink Partition — {}"
+msgstr "Shrink Partition — {}"
+
+msgid "Shrinking from the left or below the online minimum moves data safely offline."
+msgstr "Shrinking from the left or below the online minimum moves data safely offline."
+
+msgid "Split (Before / After)"
+msgstr "Split (Before / After)"
+
+msgid "Target"
+msgstr "Target"
+
+msgid "Unalloc"
+msgstr "Unalloc"
+
+msgid "Unallocated after"
+msgstr "Unallocated after"
+
+msgid "Unallocated before"
+msgstr "Unallocated before"
+
+msgid "Unallocated source (barrier partition shift required)"
+msgstr "Unallocated source (barrier partition shift required)"
+
+msgid "Used"
+msgstr "Used"

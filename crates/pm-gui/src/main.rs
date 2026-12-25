@@ -2,6 +2,7 @@
 
 mod crash_watch;
 mod settings_ui;
+mod shrink_extend_ui;
 
 use std::cell::RefCell;
 use std::rc::Rc;

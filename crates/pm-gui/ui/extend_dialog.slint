@@ -1,0 +1,409 @@
+import { Slider } from "std-widgets.slint";
+import { AlertBanner } from "components/alert_banner.slint";
+import { BadgePill } from "components/badge_pill.slint";
+import { ButtonDefault, ButtonPrimary } from "components/button.slint";
+import { NumberBox } from "components/number_box.slint";
+import { AlertVariant, Theme } from "theme.slint";
+
+export struct ExtendBarrierRow {
+    description: string,
+    non-ntfs: bool,
+}
+
+export component ExtendDialog inherits Rectangle {
+    in property <string> partition-title;
+    in property <string> source-summary;
+    in property <string> unit-label: "GiB";
+    in property <string> delta-label;
+    in property <string> max-reachable-label;
+    in property <bool> is-mbr: false;
+    in property <bool> warns-active-recovery: false;
+    in property <bool> warns-esp: false;
+    in property <bool> warns-system-or-boot: false;
+    in property <bool> can-submit: false;
+    in property <string> validation-message;
+    in property <[ExtendBarrierRow]> barriers: [];
+
+    in property <float> current-ratio: 0.6;
+    in property <float> gained-ratio: 0.2;
+    in property <float> remaining-unalloc-ratio: 0.2;
+    in property <bool> has-non-adjacent-source: false;
+
+    in-out property <float> slider-value: 0.5;
+    in-out property <string> new-size-text;
+
+    callback slider-changed(float);
+    callback size-text-edited(string);
+    callback add-to-queue-clicked;
+    callback close-clicked;
+
+    background: #0F172A66;
+
+    TouchArea {
+        clicked => { root.close-clicked(); }
+    }
+
+    Rectangle {
+        width: 560px;
+        height: min(parent.height - 40px, dialog-layout.preferred-height);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.card;
+        border-radius: Theme.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border-default;
+        clip: true;
+
+        TouchArea {}
+
+        dialog-layout := VerticalLayout {
+            Rectangle {
+                height: 52px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-5;
+                    padding-right: Theme.space-5;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: start;
+
+                        Text {
+                            text: root.partition-title == "" ? @tr("Extend Partition") : @tr("Extend Partition — {}", root.partition-title);
+                            color: Theme.text-primary;
+                            font-size: Theme.font-size-dialog-title;
+                            font-weight: Theme.weight-bold;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            BadgePill {
+                                text: @tr("F-03");
+                                bg-color: Theme.muted;
+                                fg-color: Theme.text-secondary;
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        Rectangle {
+                            width: 28px;
+                            height: 28px;
+                            border-radius: Theme.radius-sm;
+                            background: close-touch.has-hover ? Theme.muted : transparent;
+                            accessible-role: button;
+                            accessible-label: @tr("Close dialog");
+
+                            Text {
+                                text: "×";
+                                color: Theme.text-muted;
+                                font-size: 18px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            close-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.close-clicked(); }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    y: parent.height - 1px;
+                    width: parent.width;
+                    height: 1px;
+                    background: Theme.border-default;
+                }
+            }
+
+            Flickable {
+                vertical-stretch: 1;
+                content-height: body-layout.preferred-height;
+
+                body-layout := VerticalLayout {
+                    padding: Theme.space-5;
+                    spacing: Theme.space-4;
+
+                    // Preview bar + slider
+                    VerticalLayout {
+                        spacing: Theme.space-2;
+
+                        Text {
+                            text: root.source-summary == ""
+                                ? (root.has-non-adjacent-source
+                                    ? @tr("Unallocated source (barrier partition shift required)")
+                                    : @tr("Adjacent unallocated source"))
+                                : root.source-summary;
+                            color: Theme.text-secondary;
+                            font-size: Theme.font-size-small;
+                        }
+
+                        Rectangle {
+                            height: 48px;
+                            border-radius: Theme.radius-md;
+                            border-width: 1px;
+                            border-color: Theme.border-strong;
+                            background: Theme.muted;
+                            clip: true;
+
+                            HorizontalLayout {
+                                padding: 4px;
+                                spacing: 4px;
+
+                                Rectangle {
+                                    horizontal-stretch: max(0.1, root.current-ratio);
+                                    border-radius: Theme.radius-sm;
+                                    background: Theme.mint-action;
+
+                                    Text {
+                                        text: @tr("Target");
+                                        color: Theme.text-on-accent;
+                                        font-size: Theme.font-size-small;
+                                        font-weight: Theme.weight-semibold;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                if root.gained-ratio > 0.0: Rectangle {
+                                    horizontal-stretch: max(0.08, root.gained-ratio);
+                                    border-radius: Theme.radius-sm;
+                                    background: Theme.lavender-soft;
+                                    border-width: 1px;
+                                    border-color: Theme.lavender-action;
+
+                                    Text {
+                                        text: @tr("+Extend");
+                                        color: Theme.lavender-text;
+                                        font-size: Theme.font-size-small;
+                                        font-weight: Theme.weight-bold;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                if root.barriers.length > 0: Rectangle {
+                                    horizontal-stretch: 0.14;
+                                    border-radius: Theme.radius-sm;
+                                    background: Theme.warning-soft;
+                                    border-width: 1px;
+                                    border-color: Theme.warning-border;
+
+                                    Text {
+                                        text: @tr("Shift →");
+                                        color: Theme.warning;
+                                        font-size: Theme.font-size-small;
+                                        font-weight: Theme.weight-semibold;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                if root.remaining-unalloc-ratio > 0.0: Rectangle {
+                                    horizontal-stretch: max(0.05, root.remaining-unalloc-ratio);
+                                    border-radius: Theme.radius-sm;
+                                    border-width: 1px;
+                                    border-color: Theme.border-strong;
+                                    background: Theme.card;
+
+                                    Text {
+                                        text: @tr("Unalloc");
+                                        color: Theme.text-muted;
+                                        font-size: Theme.font-size-small;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        Slider {
+                            minimum: 0.0;
+                            maximum: 1.0;
+                            value <=> root.slider-value;
+                            changed(val) => { root.slider-changed(val); }
+                        }
+                    }
+
+                    // Size input + reachable max
+                    HorizontalLayout {
+                        spacing: Theme.space-3;
+
+                        VerticalLayout {
+                            horizontal-stretch: 2;
+                            spacing: Theme.space-1;
+
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: @tr("New target size");
+                                    color: Theme.text-secondary;
+                                    font-size: Theme.font-size-small;
+                                    font-weight: Theme.weight-semibold;
+                                }
+
+                                if root.delta-label != "": Text {
+                                    text: root.delta-label;
+                                    color: Theme.lavender-text;
+                                    font-family: Theme.font-mono;
+                                    font-size: Theme.font-size-small;
+                                }
+                            }
+
+                            NumberBox {
+                                value <=> root.new-size-text;
+                                unit: root.unit-label;
+                                accessible-name: @tr("New target partition size");
+                                edited(text) => { root.size-text-edited(text); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: Theme.space-1;
+
+                            Text {
+                                text: @tr("Max reachable");
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-size-small;
+                                font-weight: Theme.weight-semibold;
+                            }
+
+                            NumberBox {
+                                value: root.max-reachable-label;
+                                read-only: true;
+                                enabled: false;
+                                accessible-name: @tr("Maximum reachable size");
+                            }
+                        }
+                    }
+
+                    // Auto-shifted barrier list
+                    Rectangle {
+                        background: Theme.subtle;
+                        border-radius: Theme.radius-md;
+                        border-width: 1px;
+                        border-color: Theme.border-default;
+
+                        VerticalLayout {
+                            padding: Theme.space-3;
+                            spacing: Theme.space-2;
+
+                            Text {
+                                text: @tr("Barrier partitions shifted automatically");
+                                color: Theme.text-primary;
+                                font-size: Theme.font-size-small;
+                                font-weight: Theme.weight-bold;
+                            }
+
+                            if root.barriers.length == 0: Text {
+                                text: @tr("None — selected unallocated space is already adjacent.");
+                                color: Theme.text-muted;
+                                font-size: Theme.font-size-small;
+                            }
+
+                            for barrier in root.barriers: HorizontalLayout {
+                                spacing: Theme.space-2;
+                                alignment: space-between;
+
+                                Text {
+                                    text: barrier.description;
+                                    color: Theme.text-primary;
+                                    font-family: Theme.font-mono;
+                                    font-size: Theme.font-size-mono;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    horizontal-stretch: 1;
+                                }
+
+                                HorizontalLayout {
+                                    spacing: Theme.space-1;
+
+                                    if barrier.non-ntfs: BadgePill {
+                                        text: @tr("Raw Move");
+                                        bg-color: Theme.coral-soft;
+                                        fg-color: Theme.coral-action;
+                                    }
+
+                                    BadgePill {
+                                        text: "MoveRaw";
+                                        bg-color: Theme.warning-soft;
+                                        fg-color: Theme.warning;
+                                        ring-color: Theme.warning-border;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.validation-message != "": AlertBanner {
+                        variant: AlertVariant.danger;
+                        title: root.validation-message;
+                        message: "";
+                    }
+
+                    if root.warns-active-recovery || root.warns-esp || root.warns-system-or-boot: AlertBanner {
+                        variant: AlertVariant.warning;
+                        title: @tr("High-risk partition shift detected");
+                        message: root.warns-esp
+                            ? @tr("Shifting ESP/system partitions requires Pre-OS mode and UEFI BCD/NVRAM fixup.")
+                            : @tr("Moving an active Recovery partition requires ReAgent.xml fixup and Pre-OS (WinRE) execution.");
+                    }
+
+                    if root.is-mbr: Text {
+                        text: @tr("MBR 512-byte sector limit (2 TiB per partition) is checked automatically by the planner.");
+                        color: Theme.text-muted;
+                        font-size: Theme.font-size-small;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.border-default;
+            }
+
+            Rectangle {
+                height: 60px;
+                background: Theme.card;
+
+                HorizontalLayout {
+                    padding-left: Theme.space-5;
+                    padding-right: Theme.space-5;
+                    spacing: Theme.space-2;
+                    alignment: end;
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        ButtonDefault {
+                            text: @tr("Cancel");
+                            clicked => { root.close-clicked(); }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        ButtonPrimary {
+                            text: @tr("Add to Queue");
+                            enabled: root.can-submit;
+                            clicked => { root.add-to-queue-clicked(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
