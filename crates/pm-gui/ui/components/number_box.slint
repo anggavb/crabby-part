@@ -1,0 +1,52 @@
+import { Theme } from "../theme.slint";
+
+export component NumberBox inherits Rectangle {
+    in-out property <string> value;
+    in property <string> unit;
+    in property <bool> enabled: true;
+    in property <bool> read-only: false;
+    in property <string> accessible-name;
+    callback edited(string);
+    callback accepted(string);
+
+    min-height: 36px;
+    border-radius: Theme.radius-md;
+    border-width: 1px;
+    border-color: !root.enabled ? Theme.border-default : (input.has-focus ? Theme.lavender-action : Theme.border-strong);
+    background: root.enabled && !root.read-only ? Theme.card : Theme.muted;
+
+    HorizontalLayout {
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        spacing: Theme.space-2;
+        alignment: center;
+
+        input := TextInput {
+            text <=> root.value;
+            enabled: root.enabled;
+            read-only: root.read-only;
+            single-line: true;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+            color: root.enabled ? Theme.text-primary : Theme.text-muted;
+            font-family: Theme.font-mono;
+            font-size: Theme.font-size-mono;
+            accessible-label: root.accessible-name;
+            edited => {
+                root.edited(self.text);
+            }
+            accepted => {
+                root.accepted(self.text);
+            }
+        }
+
+        if root.unit != "": Text {
+            text: root.unit;
+            color: Theme.text-secondary;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-size-small;
+            font-weight: Theme.weight-semibold;
+            vertical-alignment: center;
+        }
+    }
+}

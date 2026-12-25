@@ -9,6 +9,8 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed={ICON_PATH}");
 
+    slint_build::compile("ui/app.slint").expect("failed to compile Slint UI");
+
     if std::env::var_os("CARGO_CFG_WINDOWS").is_none() {
         return;
     }

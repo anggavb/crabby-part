@@ -1,3 +1,8 @@
 //! CrabbyPart desktop GUI application (Slint).
 
-fn main() {}
+slint::include_modules!();
+
+fn main() -> Result<(), slint::PlatformError> {
+    let window = AppWindow::new()?;
+    window.run()
+}

@@ -1,0 +1,113 @@
+import { DiskBlockTone, Theme } from "../theme.slint";
+
+export component DiskBlock inherits Rectangle {
+    in property <string> label;
+    in property <string> meta;
+    in property <string> status-icon;
+    in property <string> status-text;
+    in property <float> used-ratio: 0.0;
+    in property <DiskBlockTone> tone: DiskBlockTone.mint;
+    in property <bool> selected: false;
+    callback clicked;
+
+    private property <float> clamped-ratio: max(0.0, min(1.0, root.used-ratio));
+    private property <color> accent-color:
+        root.tone == DiskBlockTone.coral ? Theme.coral-action :
+        root.tone == DiskBlockTone.lavender ? Theme.lavender-action :
+        root.tone == DiskBlockTone.neutral ? Theme.text-secondary :
+        Theme.mint-action;
+
+    accessible-role: button;
+    accessible-label: root.status-text == "" ? root.label + ", " + root.meta : root.label + ", " + root.meta + ", " + root.status-text;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    min-height: 64px;
+    border-radius: Theme.radius-md;
+    border-width: root.selected ? 2px : 1px;
+    border-color: root.selected ? Theme.text-primary : root.accent-color;
+    background:
+        root.tone == DiskBlockTone.coral ? Theme.coral-soft :
+        root.tone == DiskBlockTone.lavender ? Theme.lavender-soft :
+        root.tone == DiskBlockTone.neutral ? Theme.subtle :
+        Theme.mint-soft;
+
+    VerticalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-top: Theme.space-2;
+        padding-bottom: Theme.space-2;
+        spacing: Theme.space-1;
+
+        HorizontalLayout {
+            spacing: Theme.space-1;
+            alignment: space-between;
+
+            Text {
+                text: root.label;
+                color: Theme.text-primary;
+                font-family: Theme.font-ui;
+                font-size: Theme.font-size-body;
+                font-weight: Theme.weight-bold;
+                overflow: elide;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+            }
+
+            if root.status-icon != "" || root.status-text != "": HorizontalLayout {
+                spacing: 2px;
+                alignment: center;
+
+                if root.status-icon != "": Text {
+                    text: root.status-icon;
+                    color: root.accent-color;
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-size-badge;
+                    font-weight: Theme.weight-bold;
+                    vertical-alignment: center;
+                }
+
+                if root.status-text != "": Text {
+                    text: root.status-text;
+                    color: root.accent-color;
+                    font-family: Theme.font-ui;
+                    font-size: Theme.font-size-badge;
+                    font-weight: Theme.weight-semibold;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        Text {
+            text: root.meta;
+            color: Theme.text-secondary;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-size-small;
+            overflow: elide;
+        }
+
+        Rectangle {
+            height: 6px;
+            border-radius: Theme.radius-pill;
+            background: Theme.border-default;
+            clip: true;
+
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                height: parent.height;
+                width: parent.width * root.clamped-ratio;
+                border-radius: Theme.radius-pill;
+                background: root.accent-color;
+            }
+        }
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}

@@ -1,0 +1,124 @@
+import { Theme } from "../theme.slint";
+
+export component ButtonDefault inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    callback clicked;
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+
+    min-height: 32px;
+    border-radius: Theme.radius-md;
+    border-width: 1px;
+    border-color: !root.enabled ? Theme.border-default : (focus-scope.has-focus ? Theme.lavender-action : Theme.border-strong);
+    background: !root.enabled ? Theme.muted : (touch.pressed ? Theme.muted : (touch.has-hover ? Theme.subtle : Theme.card));
+    opacity: root.enabled ? 1.0 : 0.6;
+
+    HorizontalLayout {
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        alignment: center;
+        spacing: 6px;
+
+        Text {
+            text: root.text;
+            color: root.enabled ? Theme.text-primary : Theme.text-muted;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-size-button;
+            font-weight: Theme.weight-bold;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+
+    focus-scope := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            focus-scope.focus();
+            root.clicked();
+        }
+    }
+}
+
+export component ButtonPrimary inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    in property <color> accent-color: Theme.coral-action;
+    callback clicked;
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+
+    min-height: 36px;
+    border-radius: Theme.radius-md;
+    border-width: focus-scope.has-focus ? 2px : 0px;
+    border-color: Theme.text-primary;
+    background: !root.enabled ? Theme.border-strong : (touch.pressed ? root.accent-color.darker(0.18) : (touch.has-hover ? root.accent-color.darker(0.08) : root.accent-color));
+    opacity: root.enabled ? 1.0 : 0.7;
+
+    HorizontalLayout {
+        padding-left: Theme.space-4;
+        padding-right: Theme.space-4;
+        padding-top: Theme.space-2;
+        padding-bottom: Theme.space-2;
+        alignment: center;
+        spacing: 6px;
+
+        Text {
+            text: root.text;
+            color: Theme.text-on-accent;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-size-button;
+            font-weight: Theme.weight-bold;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+
+    focus-scope := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            focus-scope.focus();
+            root.clicked();
+        }
+    }
+}

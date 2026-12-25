@@ -1,0 +1,105 @@
+import { ButtonDefault, ButtonPrimary } from "button.slint";
+import { Theme } from "../theme.slint";
+
+export component DialogHeader inherits Rectangle {
+    in property <string> title;
+    in property <bool> show-close: true;
+    callback close-clicked;
+
+    height: 52px;
+    background: Theme.card;
+
+    HorizontalLayout {
+        padding-left: Theme.space-5;
+        padding-right: Theme.space-5;
+        spacing: Theme.space-2;
+        alignment: space-between;
+
+        Text {
+            text: root.title;
+            color: Theme.text-primary;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-size-dialog-title;
+            font-weight: Theme.weight-bold;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+
+        if root.show-close: Rectangle {
+            width: 28px;
+            height: 28px;
+            y: (parent.height - self.height) / 2;
+            border-radius: Theme.radius-sm;
+            background: close-touch.has-hover ? Theme.muted : transparent;
+            accessible-role: button;
+            accessible-label: @tr("Close dialog");
+
+            Text {
+                text: "×";
+                color: Theme.text-muted;
+                font-family: Theme.font-ui;
+                font-size: 18px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            close-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.close-clicked();
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        y: parent.height - 1px;
+        width: parent.width;
+        height: 1px;
+        background: Theme.border-default;
+    }
+}
+
+export component DialogFooter inherits Rectangle {
+    in property <string> secondary-label: @tr("Cancel");
+    in property <string> primary-label: @tr("Continue");
+    in property <bool> show-secondary: true;
+    in property <bool> primary-enabled: true;
+    in property <color> primary-accent: Theme.coral-action;
+    callback secondary-clicked;
+    callback primary-clicked;
+
+    height: 60px;
+    background: Theme.card;
+
+    Rectangle {
+        y: 0px;
+        width: parent.width;
+        height: 1px;
+        background: Theme.border-default;
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.space-5;
+        padding-right: Theme.space-5;
+        spacing: Theme.space-2;
+        alignment: end;
+
+        if root.show-secondary: ButtonDefault {
+            text: root.secondary-label;
+            clicked => {
+                root.secondary-clicked();
+            }
+        }
+
+        ButtonPrimary {
+            text: root.primary-label;
+            enabled: root.primary-enabled;
+            accent-color: root.primary-accent;
+            clicked => {
+                root.primary-clicked();
+            }
+        }
+    }
+}

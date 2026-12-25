@@ -1,0 +1,97 @@
+// CrabbyPart design tokens from `docs/partition-manager.figcraft` (`CrabbyPart Tokens`).
+
+export enum AlertVariant {
+    warning,
+    danger,
+    success,
+}
+
+export enum DiskBlockTone {
+    mint,
+    coral,
+    lavender,
+    neutral,
+}
+
+export global Theme {
+    // Brand palette
+    out property <color> coral: #F15A3A;
+    out property <color> coral-action: #C83E22;
+    out property <color> coral-soft: #FFF1EC;
+    out property <color> coral-border: #FFD2C4;
+
+    out property <color> mint: #47D1B7;
+    out property <color> mint-action: #0F766E;
+    out property <color> mint-soft: #ECFDF5;
+
+    out property <color> lavender: #7A7AF5;
+    out property <color> lavender-action: #4F46E5;
+    out property <color> lavender-text: #4338CA;
+    out property <color> lavender-soft: #F3F1FF;
+
+    // Status palette
+    out property <color> success: #047857;
+    out property <color> success-soft: #ECFDF5;
+    out property <color> success-border: #6EE7B7;
+
+    out property <color> warning: #92400E;
+    out property <color> warning-border: #FCD34D;
+    out property <color> warning-soft: #FFFBEB;
+
+    out property <color> danger: #991B1B;
+    out property <color> danger-accent: #B91C1C;
+    out property <color> danger-border: #FCA5A5;
+    out property <color> danger-soft: #FEF2F2;
+
+    // Neutral surfaces, borders, and text
+    out property <color> canvas: #DCE3EC;
+    out property <color> card: #FFFFFF;
+    out property <color> subtle: #F8FAFC;
+    out property <color> muted: #F1F5F9;
+
+    out property <color> border-default: #E2E8F0;
+    out property <color> border-strong: #CBD5E1;
+
+    out property <color> text-primary: #0F172A;
+    out property <color> text-secondary: #475569;
+    out property <color> text-muted: #526074;
+    out property <color> text-on-accent: #FFFFFF;
+
+    // Radii
+    out property <length> radius-xs: 4px;
+    out property <length> radius-sm: 6px;
+    out property <length> radius-md: 8px;
+    out property <length> radius-lg: 12px;
+    out property <length> radius-xl: 16px;
+    out property <length> radius-pill: 999px;
+
+    // Spacing
+    out property <length> space-1: 4px;
+    out property <length> space-2: 8px;
+    out property <length> space-3: 12px;
+    out property <length> space-4: 16px;
+    out property <length> space-5: 20px;
+    out property <length> space-6: 24px;
+
+    // Typography (7 FigCraft text styles)
+    out property <string> font-ui: "Nunito Sans";
+    out property <string> font-mono: "Consolas";
+
+    out property <length> font-size-dialog-title: 14px;
+    out property <length> font-size-section-title: 13px;
+    out property <length> font-size-body: 12px;
+    out property <length> font-size-small: 11px;
+    out property <length> font-size-badge: 11px;
+    out property <length> font-size-mono: 11px;
+    out property <length> font-size-button: 12px;
+
+    out property <int> weight-regular: 400;
+    out property <int> weight-semibold: 600;
+    out property <int> weight-bold: 700;
+
+    // Mascot expressions (crabby-ready.png is extracted losslessly from the 256x256 frame in public/CrabbyPart.ico)
+    out property <image> mascot-ready: @image-url("assets/crabby-ready.png");
+    out property <image> mascot-working: @image-url("../../../public/crabby-working.png");
+    out property <image> mascot-warning: @image-url("../../../public/crabby-warning.png");
+    out property <image> mascot-error: @image-url("../../../public/crabby-error.png");
+}

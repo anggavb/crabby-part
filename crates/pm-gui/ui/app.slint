@@ -1,0 +1,215 @@
+import { AlertBanner } from "components/alert_banner.slint";
+import { BadgePill } from "components/badge_pill.slint";
+import { ButtonDefault, ButtonPrimary } from "components/button.slint";
+import { DialogFooter, DialogHeader } from "components/dialog_chrome.slint";
+import { DiskBlock } from "components/disk_block.slint";
+import { NumberBox } from "components/number_box.slint";
+import { AlertVariant, DiskBlockTone, Theme } from "theme.slint";
+
+export { Theme, AlertVariant, DiskBlockTone }
+
+component MascotCard inherits Rectangle {
+    in property <image> source;
+    in property <string> label;
+
+    background: Theme.subtle;
+    border-radius: Theme.radius-lg;
+    border-width: 1px;
+    border-color: Theme.border-default;
+    horizontal-stretch: 1;
+
+    VerticalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-2;
+        alignment: center;
+
+        Image {
+            source: root.source;
+            width: 88px;
+            height: 88px;
+            image-fit: contain;
+            horizontal-alignment: center;
+        }
+
+        Text {
+            text: root.label;
+            color: Theme.text-secondary;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-size-badge;
+            font-weight: Theme.weight-semibold;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: @tr("CrabbyPart — Theme & Component Preview");
+    icon: Theme.mascot-ready;
+    background: Theme.canvas;
+    preferred-width: 820px;
+    preferred-height: 700px;
+    min-width: 640px;
+    min-height: 520px;
+    default-font-family: Theme.font-ui;
+    default-font-size: Theme.font-size-body;
+
+    in-out property <string> sample-size: "180.0";
+
+    VerticalLayout {
+        padding: Theme.space-5;
+        spacing: Theme.space-4;
+
+        Rectangle {
+            background: Theme.card;
+            border-radius: Theme.radius-xl;
+            border-width: 1px;
+            border-color: Theme.border-default;
+            clip: true;
+
+            VerticalLayout {
+                DialogHeader {
+                    title: @tr("CrabbyPart Design System Preview");
+                }
+
+                VerticalLayout {
+                    padding: Theme.space-5;
+                    spacing: Theme.space-4;
+
+                    Text {
+                        text: @tr("Mascot Expressions");
+                        color: Theme.text-primary;
+                        font-size: Theme.font-size-section-title;
+                        font-weight: Theme.weight-bold;
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.space-3;
+
+                        MascotCard {
+                            source: Theme.mascot-ready;
+                            label: @tr("Ready");
+                        }
+
+                        MascotCard {
+                            source: Theme.mascot-working;
+                            label: @tr("Working");
+                        }
+
+                        MascotCard {
+                            source: Theme.mascot-warning;
+                            label: @tr("Warning");
+                        }
+
+                        MascotCard {
+                            source: Theme.mascot-error;
+                            label: @tr("Error");
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.space-3;
+                        alignment: start;
+
+                        ButtonDefault {
+                            text: @tr("Secondary Action");
+                        }
+
+                        ButtonPrimary {
+                            text: @tr("Apply Changes");
+                        }
+
+                        BadgePill {
+                            text: @tr("Online");
+                            bg-color: Theme.mint-soft;
+                            fg-color: Theme.mint-action;
+                        }
+
+                        BadgePill {
+                            text: @tr("Pre-OS");
+                            bg-color: Theme.lavender-soft;
+                            fg-color: Theme.lavender-text;
+                        }
+
+                        BadgePill {
+                            text: @tr("Blocked");
+                            bg-color: Theme.danger-soft;
+                            fg-color: Theme.danger;
+                            ring-color: Theme.danger-border;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.space-3;
+
+                        DiskBlock {
+                            horizontal-stretch: 2;
+                            label: @tr("C: Windows");
+                            meta: @tr("NTFS · 220 GiB");
+                            status-icon: "✓";
+                            status-text: @tr("System");
+                            used-ratio: 0.62;
+                            tone: DiskBlockTone.mint;
+                            selected: true;
+                        }
+
+                        DiskBlock {
+                            horizontal-stretch: 1;
+                            label: @tr("D: Data");
+                            meta: @tr("NTFS · 120 GiB");
+                            status-icon: "✓";
+                            status-text: @tr("Online");
+                            used-ratio: 0.4;
+                            tone: DiskBlockTone.coral;
+                        }
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: Theme.space-1;
+                            alignment: center;
+
+                            Text {
+                                text: @tr("New Size");
+                                color: Theme.text-secondary;
+                                font-size: Theme.font-size-small;
+                                font-weight: Theme.weight-semibold;
+                            }
+
+                            NumberBox {
+                                value <=> root.sample-size;
+                                unit: @tr("GiB");
+                                accessible-name: @tr("New Size");
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: Theme.space-2;
+
+                        AlertBanner {
+                            variant: AlertVariant.success;
+                            title: @tr("Ready to continue");
+                            message: @tr("Validation passed and no conflicts were found.");
+                        }
+
+                        AlertBanner {
+                            variant: AlertVariant.warning;
+                            title: @tr("Heads up");
+                            message: @tr("Moving a Recovery partition requires Pre-OS mode.");
+                        }
+
+                        AlertBanner {
+                            variant: AlertVariant.danger;
+                            title: @tr("Action blocked");
+                            message: @tr("BitLocker encryption must be disabled before resizing.");
+                        }
+                    }
+                }
+
+                DialogFooter {
+                    secondary-label: @tr("Close");
+                    primary-label: @tr("Continue");
+                }
+            }
+        }
+    }
+}

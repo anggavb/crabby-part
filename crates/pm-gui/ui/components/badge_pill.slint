@@ -1,0 +1,33 @@
+import { Theme } from "../theme.slint";
+
+export component BadgePill inherits Rectangle {
+    in property <string> text;
+    in property <color> bg-color: Theme.muted;
+    in property <color> fg-color: Theme.text-secondary;
+    in property <color> ring-color: transparent;
+
+    min-height: 19px;
+    border-radius: Theme.radius-pill;
+    border-width: root.ring-color == transparent ? 0px : 1px;
+    border-color: root.ring-color;
+    background: root.bg-color;
+
+    HorizontalLayout {
+        padding-left: Theme.space-2;
+        padding-right: Theme.space-2;
+        padding-top: 2px;
+        padding-bottom: 2px;
+        spacing: Theme.space-1;
+        alignment: center;
+
+        Text {
+            text: root.text;
+            color: root.fg-color;
+            font-family: Theme.font-ui;
+            font-size: Theme.font-size-badge;
+            font-weight: Theme.weight-semibold;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}
