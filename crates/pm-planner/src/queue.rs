@@ -1408,7 +1408,7 @@ fn sanitize_label(label: &str) -> String {
 }
 
 fn build_virtual_layout(base: &DiskLayout, sim_items: &[SimItem]) -> VirtualDiskLayout {
-    let effective_items: Vec<SimItem> = if sim_items.is_empty() {
+    let mut effective_items: Vec<SimItem> = if sim_items.is_empty() {
         base.items
             .iter()
             .enumerate()
@@ -1421,6 +1421,7 @@ fn build_virtual_layout(base: &DiskLayout, sim_items: &[SimItem]) -> VirtualDisk
     } else {
         sim_items.to_vec()
     };
+    coalesce_unallocated(&mut effective_items);
 
     let mut surviving_origins = BTreeSet::new();
     let mut items = Vec::with_capacity(effective_items.len());

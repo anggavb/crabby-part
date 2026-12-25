@@ -13,14 +13,14 @@
 Membangun unit test komprehensif dan *property-based test* (`proptest`) untuk `pm-model` dan `pm-planner` guna menjamin invariants layout & keamanan data sebelum ada kode tulis disk.
 
 ## Ruang Lingkup
-- [ ] Tambahkan `proptest` pada `[dev-dependencies]` `pm-planner`.
-- [ ] Tulis property test acak untuk generator layout GPT & MBR (termasuk partisi kecil ESP/MSR/Recovery dan banyak gap unallocated):
+- [x] Tambahkan `proptest` pada `[dev-dependencies]` `pm-planner`.
+- [x] Tulis property test acak untuk generator layout GPT & MBR (termasuk partisi kecil ESP/MSR/Recovery dan banyak gap unallocated):
   - Tidak ada dua partisi yang tumpang tindih pada hasil layout virtual.
   - Seluruh offset & ukuran tetap ter-align (1 MiB / kelipatan cluster) dan berada dalam `FirstUsableLba`..`LastUsableLba` (GPT) atau batas 2 TiB (MBR 512 B).
   - Pada urutan primitif `MoveRaw`, target tujuan tidak pernah menimpa partisi lain yang belum digeser.
   - Pada `Merge` partisi, `TransferFiles` + `Verify` selalu mendahului `DeletePartition`.
   - Round-trip `PlanFile` JSON + deteksi tamper HMAC + deteksi mismatch `LayoutFingerprint`.
-- [ ] Tulis regression test untuk skenario nyata:
+- [x] Tulis regression test untuk skenario nyata:
   - US1: Shrink D: kanan & kiri.
   - US2: Extend C: melewati Recovery 850 MiB.
   - US3: Merge D: ke C: (arah kiri & kanan, ruang cukup vs kurang + auto-extend).
