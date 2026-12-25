@@ -13,15 +13,15 @@
 Menyiapkan workflow GitHub Actions pada runner Windows untuk memvalidasi build, lint, unit test, dan kepatuhan lisensi secara otomatis di setiap push/PR.
 
 ## Ruang Lingkup
-- [ ] Buat `.github/workflows/ci.yml` dengan runner `windows-latest` dan target `x86_64-pc-windows-msvc`.
-- [ ] Tambahkan cache cargo (`~/.cargo/registry`, `~/.cargo/git`, `target/`).
-- [ ] Jalankan job pemeriksaan:
+- [x] Buat `.github/workflows/ci.yml` dengan runner `windows-latest` dan target `x86_64-pc-windows-msvc`.
+- [x] Tambahkan cache cargo (`~/.cargo/registry`, `~/.cargo/git`, `target/`).
+- [x] Jalankan job pemeriksaan:
   - `cargo fmt --all -- --check`
   - `cargo clippy --workspace --all-targets -- -D warnings`
   - `cargo test --workspace` (hanya unit test & `proptest` — **tanpa** menyentuh disk fisik)
   - `cargo build --workspace`
   - `cargo deny check` (`licenses`, `bans`, `advisories`)
-- [ ] Tambahkan guard env (mis. `CRABBYPART_ALLOW_DISK_TESTS=0`) agar tes disk/VHDX destruktif tidak pernah berjalan di CI.
+- [x] Tambahkan guard env (mis. `CRABBYPART_ALLOW_DISK_TESTS=0`) agar tes disk/VHDX destruktif tidak pernah berjalan di CI.
 
 ## Di Luar Lingkup
 - Rilis otomatis / code signing / installer (ditangani pada M7).
