@@ -1,0 +1,13 @@
+[package]
+name = "pm-cli"
+edition.workspace = true
+version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "pm-cli"
+path = "src/main.rs"
+
+[lints]
+workspace = true

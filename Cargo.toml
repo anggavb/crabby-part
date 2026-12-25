@@ -1,0 +1,32 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/pm-model",
+    "crates/pm-planner",
+    "crates/pm-platform",
+    "crates/pm-engine",
+    "crates/pm-preos",
+    "crates/pm-runner",
+    "crates/pm-cli",
+    "crates/pm-gui",
+]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+repository = "https://github.com/anggavb/crabby-part"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = "warn"
+
+[workspace.dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+thiserror = "2.0.24"
+anyhow = "1.0.105"
+tracing = "0.1.45"
+windows = "0.101.0"
+slint = "1.19.1"

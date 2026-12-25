@@ -1,0 +1,9 @@
+[package]
+name = "pm-model"
+edition.workspace = true
+version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
