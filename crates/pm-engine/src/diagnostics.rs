@@ -231,7 +231,7 @@ fn read_tail_lossy(path: &Path, max_bytes: u64) -> Result<String, DiagnosticsErr
 }
 
 #[cfg(windows)]
-fn detect_windows_version() -> String {
+pub(crate) fn detect_windows_version() -> String {
     use std::os::windows::process::CommandExt;
     use std::process::Command;
 
@@ -254,7 +254,7 @@ fn detect_windows_version() -> String {
 }
 
 #[cfg(not(windows))]
-fn detect_windows_version() -> String {
+pub(crate) fn detect_windows_version() -> String {
     format!("non-windows ({})", std::env::consts::OS)
 }
 

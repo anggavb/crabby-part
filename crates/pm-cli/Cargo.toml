@@ -9,5 +9,8 @@ publish.workspace = true
 name = "pm-cli"
 path = "src/main.rs"
 
+[dependencies]
+pm-engine = { path = "../pm-engine" }
+
 [lints]
 workspace = true
