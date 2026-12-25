@@ -10,7 +10,13 @@ name = "pm-cli"
 path = "src/main.rs"
 
 [dependencies]
+anyhow.workspace = true
+clap.workspace = true
 pm-engine = { path = "../pm-engine" }
+pm-model = { path = "../pm-model" }
+pm-platform = { path = "../pm-platform" }
+serde.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

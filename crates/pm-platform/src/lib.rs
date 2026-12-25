@@ -7,6 +7,7 @@
 mod bitlocker;
 mod enumerate;
 mod handle;
+mod hotplug;
 mod integrity;
 mod layout_math;
 mod privilege;
@@ -23,6 +24,7 @@ pub use enumerate::{
     enumerate_disks_full,
 };
 pub use handle::OwnedHandle;
+pub use hotplug::{DEFAULT_HOTPLUG_DEBOUNCE, HotPlugError, HotPlugWatcher, StorageEvent};
 pub use integrity::{TableIntegrityReport, verify_gpt_integrity, verify_mbr_integrity};
 pub use layout_math::{
     GPT_TYPE_ESP, GPT_TYPE_LDM_DATA, GPT_TYPE_LDM_METADATA, GPT_TYPE_MSR, GPT_TYPE_RECOVERY,

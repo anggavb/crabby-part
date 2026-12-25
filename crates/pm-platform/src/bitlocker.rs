@@ -51,7 +51,10 @@ pub fn probe_bitlocker_volumes() -> BitLockerProbeState {
         }
     };
 
-    let query = "SELECT DeviceID, DriveLetter, ConversionStatus, ProtectionStatus, EncryptionPercentage FROM Win32_EncryptableVolume";
+    // `EncryptionPercentage` is not a WMI column (it requires calling `GetConversionStatus`), so
+    // selecting it fails with `WBEM_E_INVALID_QUERY` (0x80041017). `ConversionStatus` +
+    // `ProtectionStatus` reliably flag fully/partially encrypted and suspended volumes.
+    let query = "SELECT DeviceID, DriveLetter, ConversionStatus, ProtectionStatus FROM Win32_EncryptableVolume";
     match conn.raw_query::<HashMap<String, Variant>>(query) {
         Ok(rows) => {
             let statuses = rows
