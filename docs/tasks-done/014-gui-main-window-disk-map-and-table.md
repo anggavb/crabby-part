@@ -23,7 +23,9 @@ Membangun layar utama **CrabbyPart** lengkap yang menampilkan data disk nyata se
 - [x] Sinkronisasi seleksi dua arah antara blok Peta Disk, baris Tabel Partisi, dan tombol Toolbar.
 - [x] Tampilkan banner state terblokir untuk BitLocker (`#1173`) dan pemblokir lain (`#1403`).
 - [x] Hubungkan Refresh manual & event hot-plug (`013`) lewat channel async ke UI.
-- [ ] Verifikasi visual interaktif (`>= 30 fps`, navigasi keyboard live, dan klik-kanan live) *(terhalang prompt UAC `requireAdministrator` di shell non-interaktif).*
+- [x] Verifikasi visual interaktif (`>= 30 fps`, navigasi keyboard live, dan klik-kanan live):
+  - Multi-disk (`Disk 0` NVMe GPT BitLocker & `Disk 1` VHDX MBR `exFAT`/`FAT32`/NTFS), hot-plug attach/detach VHDX, klik kanan context menu, `Tab`/`Esc` (termasuk `capture-key-pressed` untuk modal), toggle `ID`/`EN`, toggle satuan `Binary`/`Decimal`, serta resize bebas telah diverifikasi langsung oleh user.
+  - Perbaikan UI yang ikut dituntaskan: tinggi `AlertBanner`, filter path mentah `\\?\Volume{GUID}\` di Disk Map/Tabel/context menu, kesejajaran kolom Tabel Partisi, `max-height` `Flickable` (mengatasi lompatan tinggi saat pindah disk & resize window), padding toggle `ID`/`EN`, dan posisi tengah maskot empty state.
 
 ## Di Luar Lingkup
 - Eksekusi perubahan disk & dialog Shrink/Extend/Merge/Move (`020`–`021`).

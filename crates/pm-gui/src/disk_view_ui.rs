@@ -238,7 +238,17 @@ fn build_partition_view(
     let mount_path = p
         .drive_letter()
         .map(|c| format!("{c}:"))
-        .or_else(|| p.mount_paths.first().cloned())
+        .or_else(|| {
+            p.mount_paths
+                .iter()
+                .find(|m| {
+                    let t = m.trim();
+                    !t.is_empty()
+                        && t.get(..11)
+                            .is_none_or(|prefix| !prefix.eq_ignore_ascii_case(r"\\?\Volume{"))
+                })
+                .cloned()
+        })
         .unwrap_or_else(|| "—".to_owned());
     let label = p
         .label
@@ -593,5 +603,25 @@ mod tests {
         assert_eq!(detail.title, "C: Windows");
         assert!(detail.offset_range.contains("LBA"));
         assert!(detail.cluster_sector_bitlocker.contains("NTFS"));
+    }
+
+    #[test]
+    fn hides_raw_volume_guid_paths_from_mount_path() {
+        let mut layout = sample_layout(false, false);
+        if let LayoutItem::Partition(esp) = &mut layout.items[0] {
+            esp.mount_paths = vec![r"\\?\Volume{12f266b2-8990-4cba-995a-8f3112cb38b8}\".to_owned()];
+        }
+        let views = build_layout_views(&layout, UnitMode::Binary);
+        assert_eq!(views[0].mount_path, "—");
+        assert_eq!(views[0].label, "ESP");
+
+        if let LayoutItem::Partition(esp) = &mut layout.items[0] {
+            esp.mount_paths = vec![
+                r"\\?\Volume{12f266b2-8990-4cba-995a-8f3112cb38b8}\".to_owned(),
+                r"mnt\efi\".to_owned(),
+            ];
+        }
+        let views_with_folder = build_layout_views(&layout, UnitMode::Binary);
+        assert_eq!(views_with_folder[0].mount_path, r"mnt\efi\");
     }
 }

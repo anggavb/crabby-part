@@ -275,7 +275,9 @@ export component MainWindow inherits Window {
     callback mismatch-clear-queue();
 
     FocusScope {
-        key-pressed(event) => {
+        width: 100%;
+        height: 100%;
+        capture-key-pressed(event) => {
             if event.text == Key.Escape {
                 if root.ctx-visible {
                     root.ctx-visible = false;
@@ -294,6 +296,8 @@ export component MainWindow inherits Window {
         }
 
         VerticalLayout {
+            width: 100%;
+            height: 100%;
             // Title bar
             Rectangle {
                 height: 44px;
@@ -347,39 +351,43 @@ export component MainWindow inherits Window {
                             alignment: center;
 
                             Rectangle {
-                                height: 28px;
+                                height: 34px;
                                 background: Theme.muted;
                                 border-radius: Theme.radius-md;
                                 border-width: 1px;
                                 border-color: Theme.border-default;
 
                                 HorizontalLayout {
-                                    padding: 2px;
+                                    padding: 3px;
                                     spacing: 2px;
 
                                     if root.current-language == "id": ButtonPrimary {
                                         text: @tr("ID");
                                         accent-color: Theme.lavender-action;
-                                        min-height: 22px;
+                                        min-height: 28px;
+                                        vertical-padding: 2px;
                                         clicked => { root.select-language("id"); }
                                     }
 
                                     if root.current-language != "id": ButtonDefault {
                                         text: @tr("ID");
-                                        min-height: 22px;
+                                        min-height: 28px;
+                                        vertical-padding: 2px;
                                         clicked => { root.select-language("id"); }
                                     }
 
                                     if root.current-language == "en": ButtonPrimary {
                                         text: @tr("EN");
                                         accent-color: Theme.lavender-action;
-                                        min-height: 22px;
+                                        min-height: 28px;
+                                        vertical-padding: 2px;
                                         clicked => { root.select-language("en"); }
                                     }
 
                                     if root.current-language != "en": ButtonDefault {
                                         text: @tr("EN");
-                                        min-height: 22px;
+                                        min-height: 28px;
+                                        vertical-padding: 2px;
                                         clicked => { root.select-language("en"); }
                                     }
                                 }
@@ -589,12 +597,15 @@ export component MainWindow inherits Window {
                                 spacing: Theme.space-2;
                                 alignment: center;
 
-                                Image {
-                                    source: root.is-enumerating ? Theme.mascot-working : (root.enum-error-message != "" ? Theme.mascot-warning : Theme.mascot-ready);
-                                    width: 56px;
-                                    height: 56px;
-                                    image-fit: contain;
-                                    horizontal-alignment: center;
+                                HorizontalLayout {
+                                    alignment: center;
+
+                                    Image {
+                                        source: root.is-enumerating ? Theme.mascot-working : (root.enum-error-message != "" ? Theme.mascot-warning : Theme.mascot-ready);
+                                        width: 56px;
+                                        height: 56px;
+                                        image-fit: contain;
+                                    }
                                 }
 
                                 Text {
@@ -611,6 +622,8 @@ export component MainWindow inherits Window {
 
                         if root.disks.length > 0: Flickable {
                             vertical-stretch: 1;
+                            min-height: 0px;
+                            max-height: 100000px;
                             content-height: disk-list-layout.preferred-height;
 
                             disk-list-layout := VerticalLayout {
@@ -927,20 +940,22 @@ export component MainWindow inherits Window {
                                     padding-right: Theme.space-3;
                                     spacing: Theme.space-2;
 
-                                    Text { text: @tr("Volume"); width: 54px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
-                                    Text { text: @tr("Label / GPT Name"); horizontal-stretch: 2; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
-                                    Text { text: @tr("FS"); width: 56px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
-                                    Text { text: @tr("Capacity"); width: 76px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
-                                    Text { text: @tr("Used"); width: 72px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
-                                    Text { text: @tr("Free"); width: 72px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
-                                    Text { text: @tr("Offset"); horizontal-stretch: 2; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
-                                    Text { text: @tr("Flags"); horizontal-stretch: 2; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
-                                    Text { text: @tr("Status"); width: 82px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; }
+                                    Text { text: @tr("Volume"); width: 54px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; overflow: elide; }
+                                    Text { text: @tr("Label / GPT Name"); horizontal-stretch: 2; preferred-width: 0px; min-width: 0px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; overflow: elide; }
+                                    Text { text: @tr("FS"); width: 60px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; overflow: elide; }
+                                    Text { text: @tr("Capacity"); width: 78px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; overflow: elide; }
+                                    Text { text: @tr("Used"); width: 76px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; overflow: elide; }
+                                    Text { text: @tr("Free"); width: 76px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; overflow: elide; }
+                                    Text { text: @tr("Offset"); horizontal-stretch: 2; preferred-width: 0px; min-width: 0px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; overflow: elide; }
+                                    Text { text: @tr("Flags"); horizontal-stretch: 2; preferred-width: 0px; min-width: 0px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; overflow: elide; }
+                                    Text { text: @tr("Status"); width: 84px; color: Theme.text-secondary; font-size: Theme.font-size-badge; font-weight: Theme.weight-semibold; vertical-alignment: center; overflow: elide; }
                                 }
                             }
 
                             Flickable {
                                 vertical-stretch: 1;
+                                min-height: 0px;
+                                max-height: 100000px;
                                 content-height: table-layout.preferred-height;
 
                                 table-layout := VerticalLayout {
@@ -956,16 +971,16 @@ export component MainWindow inherits Window {
                                             spacing: Theme.space-2;
 
                                             Text { text: item.mount-path; width: 54px; color: Theme.text-primary; font-family: Theme.font-mono; font-size: Theme.font-size-mono; vertical-alignment: center; overflow: elide; }
-                                            Text { text: item.label; horizontal-stretch: 2; color: Theme.text-primary; font-size: Theme.font-size-small; font-weight: item.is-unallocated ? Theme.weight-regular : Theme.weight-semibold; vertical-alignment: center; overflow: elide; }
-                                            Text { text: item.fs-label; width: 56px; color: Theme.text-secondary; font-family: Theme.font-mono; font-size: Theme.font-size-mono; vertical-alignment: center; overflow: elide; }
-                                            Text { text: item.capacity; width: 76px; color: Theme.text-primary; font-family: Theme.font-mono; font-size: Theme.font-size-mono; vertical-alignment: center; overflow: elide; }
-                                            Text { text: item.used-label; width: 72px; color: Theme.text-secondary; font-family: Theme.font-mono; font-size: Theme.font-size-mono; vertical-alignment: center; overflow: elide; }
-                                            Text { text: item.free-label; width: 72px; color: Theme.text-secondary; font-family: Theme.font-mono; font-size: Theme.font-size-mono; vertical-alignment: center; overflow: elide; }
-                                            Text { text: item.offset-range; horizontal-stretch: 2; color: Theme.text-muted; font-family: Theme.font-mono; font-size: Theme.font-size-small; vertical-alignment: center; overflow: elide; }
-                                            Text { text: item.flags; horizontal-stretch: 2; color: Theme.text-secondary; font-size: Theme.font-size-small; vertical-alignment: center; overflow: elide; }
+                                            Text { text: item.label; horizontal-stretch: 2; preferred-width: 0px; min-width: 0px; color: Theme.text-primary; font-size: Theme.font-size-small; font-weight: item.is-unallocated ? Theme.weight-regular : Theme.weight-semibold; vertical-alignment: center; overflow: elide; }
+                                            Text { text: item.fs-label; width: 60px; color: Theme.text-secondary; font-family: Theme.font-mono; font-size: Theme.font-size-mono; vertical-alignment: center; overflow: elide; }
+                                            Text { text: item.capacity; width: 78px; color: Theme.text-primary; font-family: Theme.font-mono; font-size: Theme.font-size-mono; vertical-alignment: center; overflow: elide; }
+                                            Text { text: item.used-label; width: 76px; color: Theme.text-secondary; font-family: Theme.font-mono; font-size: Theme.font-size-mono; vertical-alignment: center; overflow: elide; }
+                                            Text { text: item.free-label; width: 76px; color: Theme.text-secondary; font-family: Theme.font-mono; font-size: Theme.font-size-mono; vertical-alignment: center; overflow: elide; }
+                                            Text { text: item.offset-range; horizontal-stretch: 2; preferred-width: 0px; min-width: 0px; color: Theme.text-muted; font-family: Theme.font-mono; font-size: Theme.font-size-small; vertical-alignment: center; overflow: elide; }
+                                            Text { text: item.flags; horizontal-stretch: 2; preferred-width: 0px; min-width: 0px; color: Theme.text-secondary; font-size: Theme.font-size-small; vertical-alignment: center; overflow: elide; }
                                             Text {
                                                 text: item.status-icon == "" ? item.status-text : item.status-icon + " " + item.status-text;
-                                                width: 82px;
+                                                width: 84px;
                                                 color: item.blocked && !item.is-unallocated ? Theme.danger : (item.status-icon == "⚠" ? Theme.warning : Theme.success);
                                                 font-size: Theme.font-size-badge;
                                                 font-weight: Theme.weight-semibold;
@@ -1045,12 +1060,15 @@ export component MainWindow inherits Window {
                                 spacing: Theme.space-2;
                                 alignment: center;
 
-                                Image {
-                                    source: Theme.mascot-ready;
-                                    width: 56px;
-                                    height: 56px;
-                                    image-fit: contain;
-                                    horizontal-alignment: center;
+                                HorizontalLayout {
+                                    alignment: center;
+
+                                    Image {
+                                        source: Theme.mascot-ready;
+                                        width: 56px;
+                                        height: 56px;
+                                        image-fit: contain;
+                                    }
                                 }
 
                                 Text {
@@ -1084,6 +1102,8 @@ export component MainWindow inherits Window {
 
                             Flickable {
                                 vertical-stretch: 1;
+                                min-height: 0px;
+                                max-height: 100000px;
                                 content-height: ops-list.preferred-height;
 
                                 ops-list := VerticalLayout {
@@ -1223,7 +1243,6 @@ export component MainWindow inherits Window {
                 }
             }
         }
-    }
 
     // Right-click context menu overlay (#1029 / #1046)
     if root.ctx-visible: Rectangle {
@@ -1487,5 +1506,6 @@ export component MainWindow inherits Window {
         pending-count: root.pending-count;
         confirm-clicked => { root.confirm-refresh-clicked(); }
         close-clicked => { root.active-dialog = ActiveDialog.none; }
+    }
     }
 }

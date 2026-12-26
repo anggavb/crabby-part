@@ -385,6 +385,11 @@ fn wire_disk_workspace(window: &MainWindow, state: Rc<RefCell<AppState>>) {
             if let Some(view) = st.current_layout_views.get(u) {
                 let header = if view.is_unallocated {
                     format!("Unallocated ({})", view.capacity_label)
+                } else if view.mount_path == "—" {
+                    format!(
+                        "{} ({} · {})",
+                        view.label, view.fs_label, view.capacity_label
+                    )
                 } else {
                     format!(
                         "{} {} ({} · {})",

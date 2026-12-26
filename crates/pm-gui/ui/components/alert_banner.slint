@@ -15,6 +15,7 @@ export component AlertBanner inherits Rectangle {
         root.variant == AlertVariant.success ? "✓" :
         "⚠";
 
+    vertical-stretch: 0;
     accessible-role: text;
     accessible-label: root.title + ": " + root.message;
 
@@ -35,7 +36,6 @@ export component AlertBanner inherits Rectangle {
         padding-top: 10px;
         padding-bottom: 10px;
         spacing: Theme.space-2;
-        alignment: start;
 
         Text {
             text: root.icon-glyph;
@@ -43,12 +43,14 @@ export component AlertBanner inherits Rectangle {
             font-family: Theme.font-ui;
             font-size: Theme.font-size-body;
             font-weight: Theme.weight-bold;
+            horizontal-stretch: 0;
             vertical-alignment: top;
         }
 
         VerticalLayout {
             spacing: Theme.space-1;
             horizontal-stretch: 1;
+            min-width: 0px;
 
             Text {
                 text: root.title;
